@@ -1585,8 +1585,12 @@ TONE & FORMAT:
   // Medical documents endpoints
   app.post("/api/medical-documents", async (req, res) => {
     try {
-      const data = insertMedicalDocumentSchema.parse(req.body);
-      
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user?.id) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+      // Always attribute the document to the signed-in user, never a client-supplied userId
+      const data = insertMedicalDocumentSchema.parse({ ...req.body, userId: req.user.id });
+
       // Here we would normally have file upload logic
       // For now we'll simulate it with the provided metadata
       const result = await storage.createMedicalDocument(data);
@@ -1598,8 +1602,8 @@ TONE & FORMAT:
       
       try {
         // Get user information for context
-        const user = await storage.getUser(result.userId || 1);
-        
+        const user = await storage.getUser(req.user.id);
+
         if (!user) {
           return res.status(201).json(result);
         }
@@ -1672,18 +1676,20 @@ TONE & FORMAT:
   // Endpoint to validate an existing medical document with AI
   app.post("/api/medical-documents/:id/validate", async (req, res) => {
     try {
+      if (!req.isAuthenticated || !req.isAuthenticated() || !req.user?.id) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
       const documentId = parseInt(req.params.id);
-      const document = await storage.getMedicalDocuments(1); // Simple way to get all documents
-      
-      // Find the document by ID
-      const targetDocument = document.find((doc) => doc.id === documentId);
-      
+      // Only search the signed-in user's own documents
+      const documents = await storage.getMedicalDocuments(req.user.id);
+      const targetDocument = documents.find((doc) => doc.id === documentId);
+
       if (!targetDocument) {
         return res.status(404).json({ error: "Document not found" });
       }
-      
+
       // Get user information for context
-      const user = await storage.getUser(targetDocument.userId || 1);
+      const user = await storage.getUser(req.user.id);
       
       if (!user) {
         return res.status(400).json({ error: "User information not available" });
