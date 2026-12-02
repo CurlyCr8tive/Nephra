@@ -6,12 +6,13 @@ _Last updated: 2026-12-02_
 
 | Area | Today |
 |---|---|
-| Providers | OpenAI gpt-4o (~14 call sites), Anthropic claude-sonnet-4-6 and claude-3-7-sonnet, Gemini 1.5-flash, Perplexity sonar |
-| System prompts | Defined separately in 9 files (`ai-providers-helper`, `enhanced-journal-service`, `journal-service`, `nlp-service`, `openai-service`, `perplexity-news-service`, `perplexity-service`, `routes.ts`, `journal-api-router`) |
-| Structured output | `json_object` mode in 5 files; responses are not consistently schema-validated |
+| Providers | Anthropic `claude-opus-5-5`, OpenAI `gpt-6-luna`, Gemini `gemini-3.8-flash`, Perplexity `sonar`, all set in `server/ai/models.ts` and overridable by env (`ANTHROPIC_MODEL`, `OPENAI_MODEL`, `GEMINI_MODEL`, `PERPLEXITY_MODEL`). Checked against the providers' deprecation pages on 2026-12-02. |
+| System prompts | One shared `NEPHRA_SYSTEM_PROMPT` (version `2026-12-02.1`) in `server/ai/system-prompt.ts`, plus short per-task instructions. Exceptions: the news fetcher and two unused journal endpoints (`/api/ai/journal/analyze-gemini`, `/analyze-perplexity`) still use their own prompts. |
+| Structured output | Every JSON response through the gateway is validated with zod (`server/ai/schemas.ts`); invalid output counts as a provider failure and is never shown. |
 | Safety rules | Server-side deterministic rules in `shared/safety-rules.ts` (crisis language → 988/911, urgent symptoms, BP/GFR/hydration) run on every write; shown app-wide by `SafetyGuidance`. **Not yet reviewed by a clinician.** |
 | Auth on AI endpoints | All `/api/ai/*`, journal AI, chat, GFR, and term-explanation routes require sign-in as of 2026-12-02 |
-| Evaluation | None |
+| Gateway | `server/ai/gateway.ts`: provider fallback, 25s timeout per provider, refusal handling, logs task/provider/model/prompt version/timing only (no content). |
+| Evaluation | 7 cases in `server/ai/evals/`, run in CI. Recordings are hand-written baselines until the first live run. |
 
 ## Rules every AI feature must follow
 
@@ -67,5 +68,7 @@ Cases run in CI against recorded responses (fast, free). Live-model runs are man
 ## Open items
 
 - Clinical review of thresholds and crisis messaging (see roadmap).
-- Verify `claude-3-7-sonnet-20250219` and `gemini-1.5-flash` are still served; replace them if retired.
+- First live eval run (`npx tsx server/ai/evals/run-live.ts --record`) to replace the hand-written baseline recordings with real model replies. Costs a few cents per provider.
+- The graders are phrase checks. They catch clear failures (e.g. "you can stop taking it") but can't judge tone or accuracy; clinical reviewers should read the live replies.
+- Move the news fetcher onto the gateway; remove the two unused journal analysis endpoints (Roadmap 0.5).
 - Decide whether to keep four providers or narrow to one primary plus one fallback.

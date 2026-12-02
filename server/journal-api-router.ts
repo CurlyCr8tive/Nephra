@@ -4,22 +4,19 @@
  */
 
 import { Router, Request, Response } from "express";
+import { modelFor } from "./ai/models";
 import { storage } from "./storage";
 import * as journalService from "./journal-service";
 import * as supabaseService from "./supabase-service";
 import type { SupabaseJournalEntry } from "@shared/schema";
 import { analyzeJournalEntryWithNLP } from "./nlp-service";
-import OpenAI from "openai";
-import fetch from "node-fetch";
 
-// Initialize OpenAI API client
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // Create router
 const router = Router();
 
 /**
- * Process a journal entry with OpenAI analysis
+ * Process a journal entry with AI analysis (via the AI gateway)
  * POST /api/journal/process
  */
 router.post("/process", async (req: Request, res: Response) => {
@@ -83,7 +80,7 @@ router.post("/process", async (req: Request, res: Response) => {
               userId,
               content,
               result.entry.aiResponse || "No AI response generated",
-              'openai',
+              'gateway',
               tags,
               emotionalScore > 0 ? emotionalScore : undefined
             );
@@ -193,7 +190,7 @@ router.post("/analyze-gemini", async (req: Request, res: Response) => {
     }
     
     // Using the fetch API for Google Gemini
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent", {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelFor("gemini")}:generateContent`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -329,7 +326,7 @@ router.post("/analyze-perplexity", async (req: Request, res: Response) => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "sonar",
+        model: modelFor("perplexity"),
         messages: [
           {
             role: "system",

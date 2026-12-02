@@ -46,7 +46,7 @@ No business associate agreements (BAAs) are known to be in place with any of the
 | Session cookies `httpOnly`, `secure`, `sameSite` | Verify |
 | CSRF origin check | ✅ |
 | Minimum-necessary data sent to AI providers; no IDs or policy numbers | ⬜ |
-| No health data in logs | ⬜ Audit `console.log` calls |
+| No health data in logs | 🟡 AI gateway logs no content, and debug logs that printed journal text and follow-up questions were removed (2026-12-02). Other `console.log` calls not yet audited. |
 | Data export (user can download everything) | ⬜ |
 | Account and data deletion, including S3 files | ⬜ |
 | Caregiver sharing: explicit, previewable, revocable, logged | ⬜ (Phase 4) |

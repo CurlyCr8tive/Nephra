@@ -6,15 +6,8 @@
  * - Hugging Face Transformers as free open-source alternatives
  */
 
-import OpenAI from "openai";
-import Anthropic from "@anthropic-ai/sdk";
-import fetch from "node-fetch";
-
-// Initialize OpenAI with API key from environment
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
-// Initialize Anthropic Claude client
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+import { generateJson } from "./ai/gateway";
+import { JournalAnalysisSchema } from "./ai/schemas";
 
 // Interfaces for NLP analysis results
 export interface NLPAnalysisResult {
@@ -211,49 +204,18 @@ type DeepAnalysisResult = {
   healthInsights: string;
 };
 
-function clampScores(result: DeepAnalysisResult): DeepAnalysisResult {
-  result.stressScore = Math.min(10, Math.max(1, result.stressScore || 5));
-  result.fatigueScore = Math.min(10, Math.max(1, result.fatigueScore || 5));
-  result.painScore = Math.min(10, Math.max(1, result.painScore || 5));
-  return result;
-}
-
 /**
- * Use Anthropic Claude to perform deep journal analysis (primary LLM)
+ * Deep journal analysis through the AI gateway (Anthropic, then OpenAI, then Gemini).
+ * Output is validated and scores are clamped to 1-10 by JournalAnalysisSchema.
  */
-export async function performClaudeNLPAnalysis(text: string): Promise<DeepAnalysisResult> {
-  const message = await anthropic.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 1024,
-    system: JOURNAL_ANALYSIS_SYSTEM_PROMPT + "\n\nIMPORTANT: Respond with valid JSON only, no other text.",
-    messages: [{ role: "user", content: text }]
+export async function performDeepNLPAnalysis(text: string): Promise<DeepAnalysisResult> {
+  const { data } = await generateJson({
+    task: "journal-analysis",
+    schema: JournalAnalysisSchema,
+    prompt: text,
+    context: JOURNAL_ANALYSIS_SYSTEM_PROMPT,
   });
-
-  const content = message.content[0];
-  if (content.type !== "text") throw new Error("Unexpected Claude response type");
-
-  const jsonText = content.text.trim();
-  const jsonStart = jsonText.indexOf('{');
-  const jsonEnd = jsonText.lastIndexOf('}');
-  const parsed = JSON.parse(jsonStart >= 0 ? jsonText.slice(jsonStart, jsonEnd + 1) : jsonText);
-  return clampScores(parsed);
-}
-
-/**
- * Use OpenAI GPT-4o to perform deep NLP analysis (fallback LLM)
- */
-export async function performOpenAINLPAnalysis(text: string): Promise<DeepAnalysisResult> {
-  const response = await openai.chat.completions.create({
-    model: "gpt-4o",
-    messages: [
-      { role: "system", content: JOURNAL_ANALYSIS_SYSTEM_PROMPT },
-      { role: "user", content: text }
-    ],
-    response_format: { type: "json_object" }
-  });
-
-  const messageContent = response.choices[0].message.content || '{}';
-  return clampScores(JSON.parse(messageContent));
+  return { ...data, healthInsights: data.healthInsights ?? "" };
 }
 
 /**
@@ -315,24 +277,11 @@ export async function analyzeJournalEntryWithNLP(
     // First, run the basic NLP analysis (spaCy-like functionality)
     const basicAnalysis = await performBasicNLPAnalysis(text);
     
-    // Try Claude first (best at nuanced health text synthesis), then GPT-4o
     let deepAnalysis: DeepAnalysisResult | null = null;
-    if (process.env.ANTHROPIC_API_KEY) {
-      try {
-        deepAnalysis = await performClaudeNLPAnalysis(text);
-        console.log("✅ Journal analysis completed by Claude");
-      } catch (claudeError) {
-        console.warn("Claude analysis failed, falling back to GPT-4o:", claudeError);
-      }
-    }
-
-    if (!deepAnalysis) {
-      try {
-        deepAnalysis = await performOpenAINLPAnalysis(text);
-        console.log("✅ Journal analysis completed by GPT-4o");
-      } catch (openaiError) {
-        console.error("GPT-4o analysis also failed:", openaiError);
-      }
+    try {
+      deepAnalysis = await performDeepNLPAnalysis(text);
+    } catch (error) {
+      console.error("Deep journal analysis unavailable:", (error as Error)?.name);
     }
 
     if (deepAnalysis) {

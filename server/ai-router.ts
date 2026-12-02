@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import * as openaiService from "./openai-service";
+import * as aiAssistService from "./ai-assist-service";
 import * as perplexityService from "./perplexity-service";
 import * as geminiService from "./gemini-service";
 import * as journalService from "./journal-service";
@@ -52,7 +52,7 @@ router.post("/chat", async (req: Request, res: Response) => {
       : userMessage;
 
     // Get the AI response with symptom-enhanced context
-    let aiResponse = await openaiService.getNephraSupportChat(promptWithContext);
+    let aiResponse = await aiAssistService.getNephraSupportChat(promptWithContext);
 
     // Add KSLS tracking suggestion if symptoms are significant
     if (kslsSuggestion) {
@@ -110,7 +110,7 @@ router.post("/chat", async (req: Request, res: Response) => {
           userId,
           userMessage,
           aiResponse,
-          'openai',
+          'gateway',
           tags.length > 0 ? tags : undefined,
           emotionalScore
         );
@@ -298,7 +298,7 @@ router.post("/validate/health-metrics", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Missing health data" });
     }
     
-    const validation = await openaiService.validateHealthMetrics(patientInfo, healthData);
+    const validation = await aiAssistService.validateHealthMetrics(patientInfo, healthData);
     res.json(validation);
   } catch (error) {
     console.error("Error validating health metrics:", error);
@@ -318,7 +318,7 @@ router.post("/validate/document", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Missing required fields" });
     }
     
-    const validation = await openaiService.validateMedicalDocument(documentType, patientInfo, documentData);
+    const validation = await aiAssistService.validateMedicalDocument(documentType, patientInfo, documentData);
     res.json(validation);
   } catch (error) {
     console.error("Error validating medical document:", error);
@@ -338,7 +338,7 @@ router.post("/analyze/journal", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Missing journal text" });
     }
     
-    const analysis = await openaiService.analyzeJournalEntry(journalText);
+    const analysis = await aiAssistService.analyzeJournalEntry(journalText);
     res.json(analysis);
   } catch (error) {
     console.error("Error analyzing journal entry:", error);
@@ -529,7 +529,7 @@ router.post("/journal/process-with-metrics", async (req: Request, res: Response)
             userId,
             content,
             result.entry.aiResponse || "No AI response generated",
-            'openai',
+            'gateway',
             tags.length > 0 ? tags : undefined,
             emotionalScore > 0 ? emotionalScore : undefined
           );

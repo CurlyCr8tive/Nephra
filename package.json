@@ -18,7 +18,7 @@
     "test:ksls": "vitest server/utils/ksls-calculator.test.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.37.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@aws-sdk/client-s3": "^3.1183.0",
     "@google/generative-ai": "^0.24.0",
     "@hookform/resolvers": "^5.9.2",

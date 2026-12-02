@@ -35,10 +35,10 @@ import openLoopsRouter from "./open-loops-router";
 import preferencesRouter from "./preferences-router";
 import { getEvidenceBasedHealthInfo, explainMedicalTerms } from "./perplexity-service";
 
-// Import OpenAI
-import OpenAI from "openai";
 // Import validation functions from our AI services
-import { validateMedicalDocument } from "./openai-service";
+import { validateMedicalDocument } from "./ai-assist-service";
+import { generateText, generateJson, AiUnavailableError } from "./ai/gateway";
+import { JournalReplySchema } from "./ai/schemas";
 import { ensureUserHasHealthData } from "./utils/demoDataGenerator";
 // Import data transformation utilities
 import { transformHealthMetrics, logDataResults } from "./utils/dataTransformer";
@@ -52,11 +52,6 @@ import {
   MAX_UPLOAD_BYTES,
 } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
-
-// Initialize OpenAI
-const openai = new OpenAI({ 
-  apiKey: process.env.OPENAI_API_KEY || "" 
-});
 
 // Helper function to safely handle errors
 function handleError(error: unknown): string {
@@ -1301,74 +1296,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Missing userId or userMessage" });
       }
 
-      const CLINICAL_SYSTEM_PROMPT = `You are a kidney health companion for Nephra, an app for people with CKD, dialysis, and transplant. Answer clinical questions about kidney disease, labs, medications, diet, symptoms, treatments, GFR, creatinine, dialysis, and transplant.
-
-TONE & FORMAT:
-- Write in plain conversational sentences — like a knowledgeable friend explaining something clearly
-- Do NOT use markdown: no ### headers, no **bold**, no #### subheadings, no special symbols
-- Keep answers concise: 2–4 short paragraphs or a simple numbered list if listing steps
-- Cite sources naturally inline (e.g. "According to KDIGO guidelines..." or "The NKF recommends...")
-- End every response with: ⚠️ Always discuss changes with your nephrologist or care team.
-- If the question is emotional or about coping, gently redirect: "For emotional support, the Journal tab is a better fit."
-- Do NOT diagnose — provide context and information only`;
-
-      let aiResponse: string;
-      let citations: string[] = [];
-
-      // Try Perplexity first (has live web search and returns citations)
-      if (process.env.PERPLEXITY_API_KEY) {
-        try {
-          const perpResponse = await fetch('https://api.perplexity.ai/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${process.env.PERPLEXITY_API_KEY}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              model: 'sonar',
-              messages: [
-                { role: 'system', content: CLINICAL_SYSTEM_PROMPT },
-                { role: 'user', content: userMessage }
-              ],
-              temperature: 0.2,
-              max_tokens: 1024,
-              return_citations: true,
-              search_recency_filter: 'year'
-            })
-          });
-
-          if (perpResponse.ok) {
-            const perpData = await perpResponse.json() as any;
-            aiResponse = perpData.choices[0].message.content || '';
-            citations = perpData.citations || [];
-          } else {
-            throw new Error(`Perplexity ${perpResponse.status}`);
-          }
-        } catch (perpError) {
-          console.warn("Perplexity unavailable, falling back to OpenAI:", perpError);
-          // Fall through to OpenAI
-          const oaiResp = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              { role: "system", content: CLINICAL_SYSTEM_PROMPT },
-              { role: "user", content: userMessage }
-            ],
-            max_tokens: 1024,
-          });
-          aiResponse = oaiResp.choices[0].message.content || '';
-        }
-      } else {
-        // No Perplexity key — use OpenAI
-        const oaiResp = await openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: CLINICAL_SYSTEM_PROMPT },
-            { role: "user", content: userMessage }
-          ],
-          max_tokens: 1024,
-        });
-        aiResponse = oaiResp.choices[0].message.content || '';
-      }
+      // Shared Nephra prompt + clinical-chat instructions; Perplexity first for citations.
+      const ai = await generateText({ task: "clinical-chat", prompt: String(userMessage), maxTokens: 1024 });
+      const aiResponse = ai.text;
+      const citations = ai.citations;
 
       // Append citations to stored response so they appear in history too
       let storedResponse = aiResponse;
@@ -1383,8 +1314,19 @@ TONE & FORMAT:
         timestamp: new Date()
       });
 
-      res.json({ message: storedResponse, citations, chat });
+      res.json({
+        message: storedResponse,
+        citations,
+        chat,
+        ai: { provider: ai.provider, model: ai.model, promptVersion: ai.promptVersion },
+      });
     } catch (error) {
+      if (error instanceof AiUnavailableError) {
+        return res.status(503).json({
+          error: "AI unavailable",
+          message: "I'm having trouble connecting right now. Please try again later.",
+        });
+      }
       console.error("AI chat error:", error);
       res.status(500).json({
         error: "Could not process request",
@@ -1823,32 +1765,21 @@ TONE & FORMAT:
       // If we want AI analysis of the journal entry
       if (data.content) {
         try {
-          // Generate AI response and sentiment analysis
-          const analysis = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [
-              {
-                role: "system",
-                content: "You are a supportive AI assistant. Analyze the following journal entry for emotional tone and provide a supportive, uplifting response. Also determine the primary sentiment (positive, neutral, negative) and suggest 2-3 relevant tags separated by commas."
-              },
-              {
-                role: "user",
-                content: data.content
-              }
-            ],
-            max_tokens: 350,
-            response_format: { type: "json_object" }
+          // Supportive reply, sentiment, and tags, validated by the gateway.
+          const { data: aiResponse } = await generateJson({
+            task: "journal-analysis",
+            schema: JournalReplySchema,
+            prompt: data.content,
+            context:
+              'Return JSON: { "response": "supportive reply", "sentiment": "positive|neutral|negative", "tags": ["2-3 tags"] }',
+            maxTokens: 600,
           });
-          
-          // Parse the JSON response
-          const content = analysis.choices[0].message.content || '{}';
-          const aiResponse = JSON.parse(content);
           
           // Update the journal entry with AI response and sentiment
           const updatedEntry = await storage.updateJournalEntry(result.id, {
             aiResponse: aiResponse.response || '',
             sentiment: aiResponse.sentiment || 'neutral',
-            tags: aiResponse.tags ? aiResponse.tags.split(',').map((tag: string) => tag.trim()) : []
+            tags: aiResponse.tags
           });
           
           if (updatedEntry) {

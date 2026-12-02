@@ -1,9 +1,17 @@
+import { modelFor } from "./ai/models";
+import { NEPHRA_SYSTEM_PROMPT } from "./ai/system-prompt";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 // Initialize Gemini API
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+// Model ID from server/ai/models.ts; shared Nephra prompt as the system instruction.
+const model = {
+  generateContent: (prompt: string) =>
+    genAI
+      .getGenerativeModel({ model: modelFor("gemini"), systemInstruction: NEPHRA_SYSTEM_PROMPT })
+      .generateContent(prompt),
+};
 
 /**
  * Interface for Nephra health advisory results from Gemini

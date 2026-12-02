@@ -10,7 +10,7 @@ _Audit date: 2026-12-02. Based on inspection of the repository at commit `563232
 | Server | Express (TypeScript, bundled with esbuild), Passport session auth, origin-based CSRF |
 | Database | Postgres on Neon (`@neondatabase/serverless`), Drizzle ORM, schema in `shared/schema.ts`, ad-hoc migrations in `server/migrate.ts` |
 | Storage | S3-compatible bucket (Railway Bucket) via `server/objectStorage.ts` |
-| AI | OpenAI (gpt-4o, most calls), Anthropic (claude-sonnet-4-6, claude-3-7-sonnet), Google Gemini (1.5-flash), Perplexity (sonar) |
+| AI | One gateway (`server/ai/gateway.ts`) over Anthropic (`claude-opus-5-5`), OpenAI (`gpt-6-luna`), Gemini (`gemini-3.8-flash`), Perplexity (`sonar`); model IDs in `server/ai/models.ts` |
 | Hosting | Railway (Docker, Node 22), auto-deploys from `main` |
 | CI | GitHub Actions: typecheck, tests, build, `npm audit --audit-level=high` |
 | Tests | Vitest, 30 tests, all for the KSLS calculator |
@@ -48,8 +48,8 @@ _Audit date: 2026-12-02. Based on inspection of the repository at commit `563232
 | 17 | UI redesign | 🟡 | `components/ui/*`, Tailwind config | shadcn design system in place; not a calm, nonclinical visual language yet. |
 | 18 | Accessibility (WCAG 2.2 AA) | 🟡 | 13 files use ARIA attributes | No `prefers-reduced-motion` support, no audit done, touch-target sizes unverified. |
 | 19 | Data privacy | 🔴 ⚖️ | `auth.ts`, `routes.ts`, `auth-guards.ts` | Signed-out read/write of check-ins, AI chats, and transplant progress was open until 2026-12-02 (fixed). See [DATA_PRIVACY.md](DATA_PRIVACY.md) for remaining gaps. |
-| 20 | AI architecture | 🟡 | `ai-router.ts`, `ai-providers-helper.ts`, `*-service.ts` (13 files) | Four providers, 9 files with their own system prompts, no prompt versioning, partial JSON validation, no shared context-retrieval layer. Some model IDs (claude-3-7-sonnet, gemini-1.5-flash) may be retired; verify. |
-| 21 | Testing | 🟡 | `ksls-calculator.test.ts`, CI | Only KSLS is tested. No auth, privacy, safety, accessibility, or AI-eval tests. |
+| 20 | AI architecture | ✅ | `server/ai/` (gateway, models, system prompt, schemas, providers, evals) | Single gateway with shared versioned prompt, zod validation, fallback, and content-free logs (2026-12-02). Still missing: shared context-retrieval layer and the `AIInsight` contract (Phase 2.1). |
+| 21 | Testing | 🟡 | `*.test.ts` (203 tests), CI | Auth, safety rules, open loops, preferences, registration, AI gateway, and AI evals are tested. No accessibility or UI tests yet. |
 
 ## Part 2: New modules
 

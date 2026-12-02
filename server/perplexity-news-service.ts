@@ -1,3 +1,4 @@
+import { modelFor } from "./ai/models";
 /**
  * Perplexity API Service for fetching real-time kidney health news
  * Uses the Perplexity sonar model with online search capabilities
@@ -76,7 +77,7 @@ Return ONLY the JSON array, no other text. Include 5-8 recent articles.`;
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'sonar',
+        model: modelFor("perplexity"),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt }
@@ -225,7 +226,7 @@ Return ONLY the JSON array, no other text.`;
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'sonar',
+        model: modelFor("perplexity"),
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: `Find recent news about: ${topic} related to kidney health or kidney disease` }

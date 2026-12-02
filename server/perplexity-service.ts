@@ -1,3 +1,5 @@
+import { modelFor } from "./ai/models";
+import { buildSystemPrompt } from "./ai/system-prompt";
 /**
  * Utility function to safely handle errors
  */
@@ -85,7 +87,7 @@ export interface MedicalTermsExplanation {
 async function callPerplexityAPI(
   systemPrompt: string,
   userPrompt: string,
-  model: string = "sonar"
+  model: string = modelFor("perplexity")
 ): Promise<PerplexityResponse> {
   const apiKey = process.env.PERPLEXITY_API_KEY;
   
@@ -105,7 +107,7 @@ async function callPerplexityAPI(
         messages: [
           {
             role: "system",
-            content: systemPrompt
+            content: buildSystemPrompt("general", systemPrompt)
           },
           {
             role: "user",

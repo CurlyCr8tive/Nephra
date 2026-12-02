@@ -1,11 +1,9 @@
-import OpenAI from "openai";
-import Anthropic from "@anthropic-ai/sdk";
 import { InsertJournalEntry } from "@shared/schema";
 import { storage } from "./storage";
 import { analyzeJournalEntryWithNLP, NamedEntity } from "./nlp-service";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+import { generateJson } from "./ai/gateway";
+import { JournalAnalysisSchema } from "./ai/schemas";
 
 /**
  * Interface for journal analysis result
@@ -74,30 +72,11 @@ RESPONSE (supportiveResponse): 1–3 paragraphs, ~100 words max:
 
 Return JSON: { "stressScore": number, "fatigueScore": number, "painScore": number, "sentiment": "positive|negative|neutral|mixed", "tags": ["string"], "supportiveResponse": "string" }`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: "You are an empathetic health assistant specializing in kidney disease. Your purpose is to analyze journal entries and provide supportive feedback while identifying key health metrics."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        response_format: { type: "json_object" }
+      const { data: result } = await generateJson({
+        task: "journal-analysis",
+        schema: JournalAnalysisSchema,
+        prompt,
       });
-
-      // Parse the JSON response
-      const messageContent = response.choices[0].message.content || '{}';
-      const result = JSON.parse(messageContent) as JournalAnalysisResult;
-      
-      // Ensure scores are within bounds
-      result.stressScore = Math.min(10, Math.max(1, result.stressScore));
-      result.fatigueScore = Math.min(10, Math.max(1, result.fatigueScore));
-      result.painScore = Math.min(10, Math.max(1, result.painScore));
-      
       return result;
     } catch (secondError) {
       console.error("Fallback analysis also failed:", secondError);
@@ -211,47 +190,13 @@ HEALTH INSIGHTS (healthInsights): 1–2 sentences on clinical patterns across en
 
 Return JSON: { "stressScore": number, "fatigueScore": number, "painScore": number, "sentiment": "positive|negative|neutral|mixed", "tags": ["string"], "supportiveResponse": "string", "healthInsights": "string" }`;
 
-    // Try Claude first, fall back to GPT-4o
-    let messageContent = '{}';
-    if (process.env.ANTHROPIC_API_KEY) {
-      try {
-        const claudeMsg = await anthropic.messages.create({
-          model: "claude-sonnet-4-6",
-          max_tokens: 1024,
-          system: systemPrompt,
-          messages: [{ role: "user", content: userPrompt }]
-        });
-        const block = claudeMsg.content[0];
-        if (block.type === "text") {
-          const t = block.text.trim();
-          const s = t.indexOf('{'), e = t.lastIndexOf('}');
-          messageContent = s >= 0 ? t.slice(s, e + 1) : t;
-        }
-        console.log("✅ Context-aware journal analysis by Claude");
-      } catch (claudeErr) {
-        console.warn("Claude context analysis failed, falling back to GPT-4o:", claudeErr);
-      }
-    }
-
-    if (messageContent === '{}') {
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        response_format: { type: "json_object" }
-      });
-      messageContent = response.choices[0].message.content || '{}';
-      console.log("✅ Context-aware journal analysis by GPT-4o");
-    }
-
-    const result = JSON.parse(messageContent) as JournalAnalysisResult;
-    
-    // Ensure scores are within bounds
-    result.stressScore = Math.min(10, Math.max(1, result.stressScore));
-    result.fatigueScore = Math.min(10, Math.max(1, result.fatigueScore));
-    result.painScore = Math.min(10, Math.max(1, result.painScore));
+    // Anthropic first, then OpenAI, then Gemini (gateway order for journal-analysis).
+    const { data: result } = await generateJson({
+      task: "journal-analysis",
+      schema: JournalAnalysisSchema,
+      prompt: userPrompt,
+      context: systemPrompt,
+    });
     
     return result;
   } catch (error) {

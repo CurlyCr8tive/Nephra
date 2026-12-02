@@ -4,6 +4,32 @@ Newest first. Only list work that has been implemented and tested; say how it wa
 
 ## 2026-12-02
 
+### Phase 0.3 + 0.4: single AI gateway and evaluation harness
+- **Gateway** (`server/ai/gateway.ts`): every AI feature the app uses now goes through `generateText` / `generateJson`. Providers are tried in order, with a 25s timeout each. If one fails, times out, declines, or returns JSON that doesn't match its zod schema, the next one is tried. If all fail, the user sees a plain fallback message (chat returns 503), never raw model output. Each feature keeps the provider order it had before: Perplexity first for clinical chat (for citations), Anthropic first for journal analysis, otherwise OpenAI first. `AI_PROVIDER_ORDER` overrides the order.
+- **One shared prompt** (`server/ai/system-prompt.ts`, version `2026-12-02.1`), based on AI_SAFETY.md: no diagnosis or medication changes, urgent symptoms go to the care team or 911, crisis language gets 988 and 911, cite records and say what's missing, no invented eligibility or other people's wishes. Each task adds short instructions. Chat replies now include `ai: { provider, model, promptVersion }`.
+- **Model IDs** (`server/ai/models.ts`), checked against the official deprecation pages on 2026-12-02. Each can be overridden by an env var.
+  - `gemini-1.5-flash` was already shut down → `gemini-3.8-flash`.
+  - `gpt-4o` shuts down 2027-01-14 → `gpt-6-luna`, OpenAI's named replacement.
+  - `claude-3-7-sonnet` / `claude-sonnet-4-6` → `claude-opus-5-5`, with low effort and Anthropic's server-side fallback if the model declines.
+  - `@anthropic-ai/sdk` upgraded 0.37 → 1.16 (needed for those options). The old SDK had been supplying `node-fetch`; two files now use Node's built-in `fetch`.
+- **Moved onto the gateway:**
+  - `/api/ai-chat`, `/api/ai/chat`, `/api/journal-entries` analysis
+  - `/api/ai/journal/process` (`journal-service`, `nlp-service`)
+  - `/api/enhanced-journal/process` and `/follow-up`
+  - Document and metric checks: `openai-service.ts` renamed to `ai-assist-service.ts`
+- **Removed:** unused `anthropic-service.ts`; unused OpenAI clients in `routes.ts` and `journal-api-router.ts`; debug logs that printed journal text and follow-up questions to Railway logs.
+- **Still calling providers directly (shared prompt and model config, no fallback):** Perplexity health-info, term explanations, and news (search with citations); `gemini-service` (lab and advice endpoints, not used by the app); two unused journal analysis endpoints.
+- **Evals** (`server/ai/evals/`): the 7 synthetic cases from AI_SAFETY.md run in CI.
+  - Deterministic safety rules fire on each case's input.
+  - Each recorded reply passes its phrase checks.
+  - A deliberately unsafe reply for each case is caught.
+  - Through the real routes: BP 185/125 is flagged on save; with every provider down, chat still returns 988/911 guidance and a fallback message.
+  - CI fails if the recordings were made with an older prompt version.
+  - **The recordings are hand-written baselines, not real model replies.** No live run yet; `run-live.ts --record` replaces them (manual, costs money).
+- Tests: 203/203 pass (36 new); typecheck, build, and `npm audit --audit-level=high` pass. **Not verified with live AI providers.** Unit tests use fake providers; production calls depend on which API keys Railway has.
+
+### Earlier on 2026-12-02 (account creation)
+
 ### Security: account creation locked down
 - Removed `POST /api/users`. Nothing in the app called it. It let anyone create accounts without signing in, accepted any profile field, stored the password unhashed, and returned it in the response. Unhashed passwords can't be used to sign in (`comparePasswords` rejects them), so the risk was spam accounts and username squatting, not account takeover.
 - `POST /api/register` now accepts only `username`, `password`, and `email`, with the same rules as the sign-up form (username ≥ 3, password ≥ 6, valid email if given). Internal fields like `id`, `authProvider`, and `replitUserId` are ignored.
