@@ -4,7 +4,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": "20.x"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "NODE_ENV=development tsx server/index.ts",
@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.37.0",
-    "@google-cloud/storage": "^7.18.0",
+    "@google-cloud/storage": "^9.0.0",
     "@google/generative-ai": "^0.24.0",
     "@hookform/resolvers": "^5.9.2",
     "@jridgewell/trace-mapping": "^0.3.25",
