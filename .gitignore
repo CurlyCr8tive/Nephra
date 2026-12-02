@@ -8,3 +8,19 @@ vite.config.ts.*
 .env.local
 .env.*.local
 *.log
+
+# Replit agent state
+.local/
+
+# Local debug artifacts
+cookies.txt
+session_cookies.txt
+*cookies*.txt
+consol log
+consol.log
+bottom-nav*.png
+bottom_nav*.png
+
+# Python
+__pycache__/
+*.pyc
