@@ -81,7 +81,7 @@ router.post("/health-alerts", async (req, res) => {
     if (!validationResult.success) {
       return res.status(400).json({ 
         error: "Invalid health alert data", 
-        details: validationResult.error.errors 
+        details: validationResult.error.issues 
       });
     }
 

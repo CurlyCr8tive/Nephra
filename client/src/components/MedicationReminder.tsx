@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 const medicationFormSchema = insertMedicationReminderSchema.extend({
   times: z.array(z.string().regex(/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/, "Invalid time format")).min(1, "At least one time is required"),
   startDate: z.date({
-    required_error: "Start date is required",
+    error: "Start date is required",
   }),
   endDate: z.date().optional(),
 }).refine((data) => {

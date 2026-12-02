@@ -284,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("❌ Validation error for health metrics:", validationResult.error);
         return res.status(400).json({ 
           error: "Invalid health metrics data", 
-          details: validationResult.error.errors
+          details: validationResult.error.issues
         });
       }
       
@@ -903,7 +903,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         res.status(400).json({
           error: "Invalid medication reminder data",
-          details: error.errors
+          details: error.issues
         });
       } else {
         res.status(500).json({ error: handleError(error) });

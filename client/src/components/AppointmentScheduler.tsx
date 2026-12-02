@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 // Form schema with enhanced validation
 const appointmentFormSchema = insertMedicalAppointmentSchema.extend({
   appointmentDate: z.date({
-    required_error: "Appointment date is required",
+    error: "Appointment date is required",
   }),
   duration: z.number().min(5, "Duration must be at least 5 minutes").max(480, "Duration cannot exceed 8 hours"),
   reminderTime: z.number().min(1, "Reminder time must be at least 1 hour").max(168, "Reminder time cannot exceed 1 week"),

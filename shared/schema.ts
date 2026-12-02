@@ -90,7 +90,7 @@ export const supabaseHealthLogSchema = z.object({
   tags: z.array(z.string()).optional(),
   medications_taken: z.array(z.string()).optional(),
   notes: z.string().optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 // Session storage table for Replit Auth - use existing 'session' table

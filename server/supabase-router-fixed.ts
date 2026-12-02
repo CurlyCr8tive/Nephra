@@ -203,7 +203,7 @@ supabaseRouter.post('/journal-entries', ensureAuthenticated, async (req, res) =>
       stress_level: z.number().optional(),
       fatigue_level: z.number().optional(),
       pain_level: z.number().optional(),
-      metadata: z.record(z.any()).optional()
+      metadata: z.record(z.string(), z.any()).optional()
     });
     
     const validation = journalEntrySchema.safeParse(req.body);
