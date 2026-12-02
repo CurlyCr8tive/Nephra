@@ -2,11 +2,12 @@
 // Storage's S3 endpoint, Cloudflare R2, AWS S3, ...).
 //
 // Configuration (first match wins for each value):
-//   bucket    S3_BUCKET            | BUCKET            (Railway)
+//   bucket    S3_BUCKET            | BUCKET            | AWS_S3_BUCKET_NAME
 //   endpoint  S3_ENDPOINT          | ENDPOINT          | AWS_ENDPOINT_URL
-//   region    S3_REGION            | REGION            | AWS_REGION | "auto"
+//   region    S3_REGION            | REGION            | AWS_REGION | AWS_DEFAULT_REGION | "auto"
 //   key id    S3_ACCESS_KEY_ID     | ACCESS_KEY_ID     | AWS_ACCESS_KEY_ID
 //   secret    S3_SECRET_ACCESS_KEY | SECRET_ACCESS_KEY | AWS_SECRET_ACCESS_KEY
+// Railway's "Add to Service" button (AWS SDK style) sets the AWS_* names.
 //   S3_FORCE_PATH_STYLE=false to use virtual-hosted URLs (default: path style,
 //   which Supabase requires and Railway accepts).
 //
@@ -63,7 +64,7 @@ interface StorageConfig {
 }
 
 function readConfig(): StorageConfig | null {
-  const bucket = env("S3_BUCKET", "BUCKET");
+  const bucket = env("S3_BUCKET", "BUCKET", "AWS_S3_BUCKET_NAME");
   const accessKeyId = env("S3_ACCESS_KEY_ID", "ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID");
   const secretAccessKey = env("S3_SECRET_ACCESS_KEY", "SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY");
   if (!bucket || !accessKeyId || !secretAccessKey) return null;
@@ -72,7 +73,7 @@ function readConfig(): StorageConfig | null {
     accessKeyId,
     secretAccessKey,
     endpoint: env("S3_ENDPOINT", "ENDPOINT", "AWS_ENDPOINT_URL"),
-    region: env("S3_REGION", "REGION", "AWS_REGION") || "auto",
+    region: env("S3_REGION", "REGION", "AWS_REGION", "AWS_DEFAULT_REGION") || "auto",
     forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
   };
 }
