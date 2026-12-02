@@ -4,6 +4,18 @@ Newest first. Only list work that has been implemented and tested; say how it wa
 
 ## 2026-12-02
 
+### Phase 1: six-section navigation, energy modes, Today, accessibility baseline
+- **Navigation:** bottom nav is now Today / My Health / Insights / Care / Access / Support (`shared/navigation.ts`). New hub pages (`client/src/pages/sections.tsx`) group existing pages; no existing page was rewritten or removed, and every old URL still works. `/` now opens `/today`; `/dashboard` still works.
+- **Energy modes:** Essential / Standard / Detailed, saved per user (`users.energy_mode`, added with `ADD COLUMN IF NOT EXISTS`, default `standard`). Validated endpoint `PUT /api/me/preferences` accepts only `energyMode`. Essential shows 3 things on Today: suggested next step, check-in, open loops.
+- **Today:** one deterministic suggested next step (`shared/today.ts`): overdue follow-up, else log today's readings, else "caught up". No streaks or guilt language.
+- **Removed from Today:** the Transplant Roadmap card, which showed hardcoded example progress rather than the user's data. The real roadmap is under My Health.
+- **Access hub:** shows coverage/paperwork open loops and the insurance provider; the policy number is never displayed.
+- **Support hub:** always shows 988 (call/text) and 911.
+- **Accessibility:** global `prefers-reduced-motion` support (CSS and smooth scrolling); primary color darkened from 54% to 40% lightness so white text meets WCAG AA (3.1:1 → 5.0:1); new controls have 44px+ touch targets, visible focus, `aria-current` on nav. Not yet a full WCAG audit.
+- **Tests:** navigation mapping, next-step logic, preferences API (auth, validation, no other profile fields). 162/162 pass; typecheck and build pass. Not yet tried signed-in in production.
+
+### Earlier on 2026-12-02 (open loops)
+
 ### Phase 3.1: Open loops
 - **What:** track healthcare tasks you're waiting to see resolved (referrals, callbacks, prior authorizations, forms, results), with type, who you're waiting on, next step, follow-up date, notes, and the outcome when closed.
 - **Data:** new `open_loops` table (`shared/schema.ts`), created on boot by `server/migrate.ts` with `CREATE TABLE IF NOT EXISTS`. Additive; no existing data touched.

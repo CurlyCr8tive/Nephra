@@ -33,6 +33,7 @@ import healthAlertsRouter from "./health-alerts-router";
 import statusRouter from "./status-router";
 import kslsRouter from "./ksls-router";
 import openLoopsRouter from "./open-loops-router";
+import preferencesRouter from "./preferences-router";
 import { getEvidenceBasedHealthInfo, explainMedicalTerms } from "./perplexity-service";
 
 // Import OpenAI
@@ -228,6 +229,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Open loops: tasks and questions waiting on a resolution
   app.use('/api/open-loops', openLoopsRouter);
+
+  // Display preferences (energy mode)
+  app.use('/api/me/preferences', preferencesRouter);
   
   // SECURITY NOTE: Hardcoded backdoor endpoint removed for security compliance
   // All health data operations now require proper authentication through standard endpoints

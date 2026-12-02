@@ -153,6 +153,7 @@ export const users = pgTable("users", {
     hydration: doublePrecision("hydration"), // in liters
     timeOfDay: varchar("timeOfDay", { length: 16 }), // morning, afternoon, evening
   timeFormat: text("time_format").default("12h"), // "12h" or "24h"
+  energyMode: text("energy_mode").default("standard"), // "essential" | "standard" | "detailed"
   medications: jsonb("medications"), // Array of medication objects
 
   createdAt: timestamp("created_at").defaultNow(),
@@ -637,3 +638,8 @@ export const updateOpenLoopSchema = openLoopFields
 export type CreateOpenLoop = z.infer<typeof createOpenLoopSchema>;
 export type UpdateOpenLoop = z.infer<typeof updateOpenLoopSchema>;
 export type OpenLoop = typeof openLoops.$inferSelect;
+
+// Energy modes: how much the app shows at once. Essential is for low-energy days.
+export const ENERGY_MODES = ["essential", "standard", "detailed"] as const;
+export type EnergyMode = (typeof ENERGY_MODES)[number];
+export const updatePreferencesSchema = z.object({ energyMode: z.enum(ENERGY_MODES) }).strict();

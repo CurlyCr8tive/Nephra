@@ -70,8 +70,8 @@ _Audit date: 2026-12-02. Based on inspection of the repository at commit `563232
 | Caregiver coordination workspace | ⬜ | Depends on caregiver permissions (#12). |
 | Anticipatory grief and bereavement support | ⬜ ⚖️ | |
 | After-loss financial navigation | ⬜ ⚖️ | |
-| Adaptive energy modes (Essential/Standard/Detailed) | ⬜ | |
-| Six-destination navigation (Today/My Health/Insights/Care/Access/Support) | ⬜ | Current bottom nav: Home, Track, Journal, Education, Transplant. |
+| Adaptive energy modes (Essential/Standard/Detailed) | ✅ | Built 2026-12-02; applies to Today. Other pages don't adapt yet. |
+| Six-destination navigation (Today/My Health/Insights/Care/Access/Support) | ✅ | Built 2026-12-02. Hubs group existing pages. |
 
 ## Existing features not in the plan
 

@@ -39,10 +39,10 @@ Route changes keep the old paths as redirects so bookmarks still work.
 
 | # | Item | Acceptance criteria |
 |---|---|---|
-| 1.1 | Six-destination navigation | New nav renders; old routes redirect; keyboard and screen-reader navigable. |
-| 1.2 | Energy modes (Essential / Standard / Detailed) | Stored per user. Essential shows at most 3 items on Today. No streaks or guilt language. |
-| 1.3 | Today priority view | Shows one suggested next step, today's check-in, next appointment, and overdue open loops. |
-| 1.4 | Accessibility baseline | `prefers-reduced-motion` respected, 44×44px touch targets, axe checks clean on Today, Track, Journal. |
+| 1.1 | Six-destination navigation _(built 2026-12-02)_ | New nav renders; old routes redirect; keyboard and screen-reader navigable. |
+| 1.2 | Energy modes (Essential / Standard / Detailed) _(built 2026-12-02)_ | Stored per user. Essential shows at most 3 items on Today. No streaks or guilt language. |
+| 1.3 | Today priority view _(built 2026-12-02)_ | Shows one suggested next step, today's check-in, next appointment, and overdue open loops. |
+| 1.4 | Accessibility baseline _(partly done 2026-12-02: reduced motion, contrast, targets on new UI; axe audit pending)_ | `prefers-reduced-motion` respected, 44×44px touch targets, axe checks clean on Today, Track, Journal. |
 
 ## Phase 2: Medical intelligence (Next)
 

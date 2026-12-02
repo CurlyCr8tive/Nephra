@@ -63,7 +63,7 @@ export default function AIChatView() {
 
   // Auto-scroll
   useEffect(() => {
-    if (view === "chat") messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (view === "chat") messagesEndRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [chatHistory, isTyping, view]);
 
   const handleSend = async (text?: string) => {

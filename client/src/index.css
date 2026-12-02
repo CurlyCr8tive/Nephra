@@ -13,7 +13,7 @@
 --card-foreground: 20 14.3% 4.1%;
 --border: 20 5.9% 90%;
 --input: 20 5.9% 90%;
---primary: 207 90% 54%;
+--primary: 207 90% 40%; /* was 54%: white text was 3.1:1, now 5.0:1 (WCAG AA) */
 --primary-foreground: 211 100% 99%;
 --secondary: 60 4.8% 95.9%;
 --secondary-foreground: 24 9.8% 10%;
@@ -66,3 +66,16 @@
   }
 }
 
+
+
+/* Accessibility: honor the system "reduce motion" setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

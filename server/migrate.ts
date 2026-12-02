@@ -55,6 +55,7 @@ const MIGRATIONS: string[] = [
 
   // ── users ────────────────────────────────────────────────────────────────────
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS kidney_disease_stage INTEGER",
+  "ALTER TABLE users ADD COLUMN IF NOT EXISTS energy_mode TEXT DEFAULT 'standard'",
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_hydration_unit TEXT",
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS recommended_daily_hydration DOUBLE PRECISION",
   "ALTER TABLE users ADD COLUMN IF NOT EXISTS height DOUBLE PRECISION",

@@ -135,6 +135,7 @@ const PROTECTED: [string, string][] = [
   ["POST", "/api/open-loops"],
   ["PATCH", "/api/open-loops/1"],
   ["DELETE", "/api/open-loops/1"],
+  ["PUT", "/api/me/preferences"],
 ];
 
 describe("signed-out requests are refused", () => {

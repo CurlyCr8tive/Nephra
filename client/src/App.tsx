@@ -13,6 +13,7 @@ import ProfilePage from "@/pages/ProfilePage";
 import AdminPage from "@/pages/AdminPage";
 import LogHistoryPage from "@/pages/LogHistoryPage";
 import OpenLoopsPage from "@/pages/OpenLoopsPage";
+import { MyHealthPage, InsightsPage, CarePage, AccessPage, SupportPage } from "@/pages/sections";
 import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
@@ -85,7 +86,13 @@ function App() {
       />
       <AppLayout>
         <Switch>
+          <Route path="/today" component={Dashboard} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/health" component={MyHealthPage} />
+          <Route path="/insights" component={InsightsPage} />
+          <Route path="/care" component={CarePage} />
+          <Route path="/access" component={AccessPage} />
+          <Route path="/support" component={SupportPage} />
           <Route path="/track" component={TrackPage} />
           <Route path="/log" component={TrackPage} />
           <Route path="/journal" component={JournalPage} />
@@ -99,7 +106,7 @@ function App() {
           <Route path="/loops" component={OpenLoopsPage} />
           <Route path="/admin" component={AdminPage} />
           <Route path="/">
-            {user ? <Redirect to="/dashboard" /> : <Redirect to="/auth" />}
+            {user ? <Redirect to="/today" /> : <Redirect to="/auth" />}
           </Route>
           <Route component={NotFound} />
         </Switch>

@@ -6,7 +6,6 @@ import WelcomeCard from "@/components/WelcomeCard";
 import EmotionalCheckInCard from "@/components/EmotionalCheckInCard";
 import AICompanionCard from "@/components/AICompanionCard";
 import HealthTrendsCard from "@/components/HealthTrendsCard";
-import TransplantRoadmapCard from "@/components/TransplantRoadmapCard";
 import { EnhancedTrendAnalysis } from "@/components/EnhancedTrendAnalysis";
 import HealthStatusCard from "@/components/HealthStatusCard";
 import { KSLSCompact } from "@/components/KSLSCard";
@@ -15,10 +14,15 @@ import { useUser } from "@/contexts/UserContext";
 import { useKSLSFromMetrics } from "@/hooks/useKSLS";
 import HealthMetricAlert from "@/components/HealthMetricAlert";
 import OpenLoopsCard from "@/components/OpenLoopsCard";
+import { NextStepCard, EnergyModePicker } from "@/components/TodayParts";
+import { useEnergyMode } from "@/hooks/useEnergyMode";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
   const [showEnhancedAnalysis, setShowEnhancedAnalysis] = useState(false);
+  const { mode } = useEnergyMode();
+  const essential = mode === "essential";
+  const detailed = mode === "detailed";
   
   // Get user data to ensure we're properly authenticated
   const { user } = useUser();
@@ -55,10 +59,20 @@ export default function Dashboard() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header />
+      <Header title="Today" />
       
-      <main className="flex-grow pt-20 pb-20">
+      <main className="flex-grow pt-20 pb-24">
         <div className="px-4 py-4">
+          <EnergyModePicker />
+          <NextStepCard lastReadingAt={latestMetrics?.date ?? null} />
+
+          {essential ? (
+            <>
+              <EmotionalCheckInCard />
+              <OpenLoopsCard />
+            </>
+          ) : (
+          <>
           <WelcomeCard onLogClick={handleLogClick} />
           
           {/* KSLS Widget - Prioritized above GFR (doesn't require creatinine) */}
@@ -70,7 +84,7 @@ export default function Dashboard() {
                   // Scroll to the health trends section on the same page
                   const trendsSection = document.getElementById('health-trends');
                   if (trendsSection) {
-                    trendsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    trendsSection.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
                   }
                 }}
               />
@@ -118,17 +132,18 @@ export default function Dashboard() {
           <HealthStatusCard />
           <EmotionalCheckInCard />
           
-          {/* Show enhanced analysis if there's data, otherwise show basic trends */}
+          {/* Detailed mode shows the full trend analysis; Standard keeps the simpler card */}
           <div id="health-trends">
-            {showEnhancedAnalysis ? (
+            {detailed && showEnhancedAnalysis ? (
               <EnhancedTrendAnalysis />
             ) : (
               <HealthTrendsCard />
             )}
           </div>
           
-          <AICompanionCard />
-          <TransplantRoadmapCard />
+          {detailed && <AICompanionCard />}
+          </>
+          )}
           
           {/* Display health metric alerts if we have latest metrics data */}
           {latestMetrics && (
