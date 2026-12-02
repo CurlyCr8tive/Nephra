@@ -32,3 +32,20 @@ export function enforceBodyUserId(req: Request, res: Response, next: NextFunctio
   }
   next();
 }
+
+/**
+ * Middleware: only users listed in ADMIN_USER_IDS (comma-separated numeric ids)
+ * may continue. With the variable unset, nobody is an admin.
+ */
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  const userId = requireUserId(req, res);
+  if (userId === null) return;
+  const admins = (process.env.ADMIN_USER_IDS || "")
+    .split(",")
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  if (!admins.includes(userId)) {
+    return res.status(403).json({ error: "Admin access required" });
+  }
+  next();
+}

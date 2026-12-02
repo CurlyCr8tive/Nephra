@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import { storage } from "./storage";
 import { supabase } from "./supabase-service";
+import { requireUserId } from "./auth-guards";
 
 const router = express.Router();
 
@@ -357,22 +358,14 @@ router.post("/direct-health-log", async (req: Request, res: Response) => {
  */
 router.post("/log-health", async (req: Request, res: Response) => {
   try {
+    // SECURITY: the user is always the signed-in user; ids in the body are ignored.
+    const userId = requireUserId(req, res);
+    if (userId === null) return;
+
     const { metrics, supabase: supabaseData } = req.body;
     
     if (!metrics && !supabaseData) {
       return res.status(400).json({ error: "No health data provided" });
-    }
-    
-    // Get user ID either from authenticated session or from request body
-    // Use type assertion for req.user which might not have the expected shape
-    const reqUser = req.user as any;
-    const userId = reqUser?.id || metrics?.userId || supabaseData?.user_id;
-    
-    if (!userId) {
-      return res.status(400).json({ 
-        error: "Missing user ID",
-        details: "Please provide a user ID in the request or log in"
-      });
     }
     
     console.log(`Processing health log for user ${userId}`);
@@ -392,7 +385,7 @@ router.post("/log-health", async (req: Request, res: Response) => {
     if (metrics) {
       try {
         // Make sure date is a proper Date object before saving
-        let sanitizedMetrics = { ...metrics };
+        let sanitizedMetrics = { ...metrics, userId };
         
         // If date is a string, convert to Date object
         if (metrics.date && typeof metrics.date === 'string') {
@@ -416,7 +409,7 @@ router.post("/log-health", async (req: Request, res: Response) => {
       try {
         // Ensure we're saving with proper column format for Supabase table
         const formattedData = {
-          user_id: supabaseData.user_id || userId,
+          user_id: userId,
           created_at: supabaseData.created_at || new Date().toISOString(),
           bp_systolic: supabaseData.bp_systolic,
           bp_diastolic: supabaseData.bp_diastolic,

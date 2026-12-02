@@ -7,6 +7,10 @@ import { queryClient } from "./lib/queryClient";
 import { AuthProvider } from "@/hooks/use-auth";
 import { UserProvider } from "@/contexts/UserContext";
 import { Toaster } from "@/components/ui/toaster";
+import { SafetyGuidance } from "@/components/SafetyGuidance";
+import { installSafetyInterceptor } from "@/lib/safetyEvents";
+
+installSafetyInterceptor();
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -40,6 +44,7 @@ function AppWithProviders() {
           <UserProvider>
             <App />
             <Toaster />
+            <SafetyGuidance />
           </UserProvider>
         </AuthProvider>
       </QueryClientProvider>

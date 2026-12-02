@@ -38,8 +38,10 @@ No business associate agreements (BAAs) are known to be in place with any of the
 
 | Control | Status |
 |---|---|
-| Every user-data route requires auth and checks ownership | 🟡 Main gaps fixed; full sweep and tests pending |
-| Integration tests for 401/403 on every router | ⬜ |
+| Every user-data route requires auth and checks ownership | ✅ Swept 2026-12-02 |
+| Integration tests for 401/403 on every router | ✅ `server/auth-routes.test.ts` |
+| `SESSION_SECRET` set in production (fallback is public) | ⚠️ Confirm in Railway |
+| Status endpoints (`/api/status/*`) expose provider/DB status signed out | 🟡 Low risk; consider restricting |
 | Uploaded files private, owner-only | ✅ |
 | Session cookies `httpOnly`, `secure`, `sameSite` | Verify |
 | CSRF origin check | ✅ |

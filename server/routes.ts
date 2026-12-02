@@ -3,7 +3,8 @@ import express, { type Express } from "express";
 import { z } from "zod";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { requireAuth, requireUserId } from "./auth-guards";
+import { requireAdmin, requireAuth, requireUserId } from "./auth-guards";
+import { safetyCheck } from "./safety-middleware";
 import { setupAuth as setupReplitAuth, isAuthenticated as isReplitAuthenticated } from "./replitAuth";
 import { calculateKSLS, interpretKSLS } from "./utils/ksls-calculator";
 import {
@@ -162,6 +163,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log("[Auth] Setting up custom auth for development");
     setupAuth(app);
   }
+
+  // Deterministic safety rules on every write (see shared/safety-rules.ts).
+  app.use("/api", safetyCheck);
   
   // Hybrid Auth User Endpoint - Works with both custom auth and Replit Auth  
   app.get('/api/auth/user', async (req: any, res: any) => {
@@ -2008,7 +2012,7 @@ TONE & FORMAT:
     }
   });
   
-  app.post("/api/education-resources", async (req, res) => {
+  app.post("/api/education-resources", requireAdmin, async (req, res) => {
     try {
       const data = insertEducationResourceSchema.parse(req.body);
       const result = await storage.createEducationResource(data);

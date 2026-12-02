@@ -124,6 +124,10 @@ async function comparePasswords(supplied: string, stored: string) {
 }
 
 export function setupAuth(app: Express) {
+  if (!process.env.SESSION_SECRET && process.env.NODE_ENV === "production") {
+    // The fallback below is public in the repository, so anyone could forge a session.
+    console.error("🚨 SECURITY: SESSION_SECRET is not set. Set it in the deployment environment.");
+  }
   const sessionSettings: session.SessionOptions = {
     secret: process.env.SESSION_SECRET || "nephra-health-security-2024", // Rotated secret
     resave: false,

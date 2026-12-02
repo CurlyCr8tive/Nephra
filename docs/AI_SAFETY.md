@@ -9,7 +9,7 @@ _Last updated: 2026-12-02_
 | Providers | OpenAI gpt-4o (~14 call sites), Anthropic claude-sonnet-4-6 and claude-3-7-sonnet, Gemini 1.5-flash, Perplexity sonar |
 | System prompts | Defined separately in 9 files (`ai-providers-helper`, `enhanced-journal-service`, `journal-service`, `nlp-service`, `openai-service`, `perplexity-news-service`, `perplexity-service`, `routes.ts`, `journal-api-router`) |
 | Structured output | `json_object` mode in 5 files; responses are not consistently schema-validated |
-| Safety rules | Client-side BP alerts only (>180/120 emergency, >160/100 warning). 911 shown in one popup. No 988 crisis line. Not reviewed by a clinician. |
+| Safety rules | Server-side deterministic rules in `shared/safety-rules.ts` (crisis language → 988/911, urgent symptoms, BP/GFR/hydration) run on every write; shown app-wide by `SafetyGuidance`. **Not yet reviewed by a clinician.** |
 | Auth on AI endpoints | All `/api/ai/*`, journal AI, chat, GFR, and term-explanation routes require sign-in as of 2026-12-02 |
 | Evaluation | None |
 
