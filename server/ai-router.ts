@@ -7,8 +7,12 @@ import * as supabaseService from "./supabase-service";
 import { storage } from "./storage";
 import journalApiRouter from "./journal-api-router";
 import { estimateSymptomsFromText, shouldSuggestKSLS } from "./utils/symptom-extractor";
+import { requireAuth, enforceBodyUserId } from "./auth-guards";
 
 const router = Router();
+
+// Every AI endpoint needs a signed-in user, and any userId in the body must be theirs.
+router.use(requireAuth, enforceBodyUserId);
 
 // Mount journal API router for journal-specific operations
 router.use("/journal", journalApiRouter);

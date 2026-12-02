@@ -3,6 +3,7 @@ import express, { type Express } from "express";
 import { z } from "zod";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
+import { requireAuth, requireUserId } from "./auth-guards";
 import { setupAuth as setupReplitAuth, isAuthenticated as isReplitAuthenticated } from "./replitAuth";
 import { calculateKSLS, interpretKSLS } from "./utils/ksls-calculator";
 import {
@@ -726,7 +727,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // GFR estimation endpoint with trend analysis - calculate without saving
-  app.post("/api/estimate-gfr", async (req, res) => {
+  app.post("/api/estimate-gfr", requireAuth, async (req, res) => {
     try {
       console.log("Received GFR estimation request:", req.body);
       
@@ -825,7 +826,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Emotional check-in endpoints
   app.post("/api/emotional-check-in", async (req, res) => {
     try {
-      const data = insertEmotionalCheckInSchema.parse(req.body);
+      const authUserId = requireUserId(req, res);
+      if (authUserId === null) return;
+      const data = insertEmotionalCheckInSchema.parse({ ...req.body, userId: authUserId });
       const result = await storage.createEmotionalCheckIn(data);
       res.status(201).json(result);
     } catch (error) {
@@ -836,6 +839,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/emotional-check-in/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
+      if (!ensureOwnUser(req, res, userId)) return;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
       const results = await storage.getEmotionalCheckIns(userId, limit);
       res.json(results);
@@ -1281,7 +1285,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Uses Perplexity (web search + citations) with OpenAI fallback
   app.post("/api/ai-chat", async (req, res) => {
     try {
-      const { userId, userMessage } = req.body;
+      const authUserId = requireUserId(req, res);
+      if (authUserId === null) return;
+      if (req.body?.userId != null && Number(req.body.userId) !== authUserId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      const userId = authUserId;
+      const { userMessage } = req.body;
       if (!userId || !userMessage) {
         return res.status(400).json({ error: "Missing userId or userMessage" });
       }
@@ -1381,6 +1391,7 @@ TONE & FORMAT:
   app.get("/api/ai-chat/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
+      if (!ensureOwnUser(req, res, userId)) return;
       const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
       const chats = await storage.getAiChats(userId, limit);
       res.json(chats);
@@ -1609,6 +1620,7 @@ TONE & FORMAT:
   app.get("/api/transplant-progress/:userId", async (req, res) => {
     try {
       const userId = parseInt(req.params.userId);
+      if (!ensureOwnUser(req, res, userId)) return;
       const progress = await storage.getUserTransplantProgress(userId);
       res.json(progress);
     } catch (error) {
@@ -1618,7 +1630,9 @@ TONE & FORMAT:
 
   app.post("/api/transplant-progress", async (req, res) => {
     try {
-      const data = req.body;
+      const authUserId = requireUserId(req, res);
+      if (authUserId === null) return;
+      const data = { ...req.body, userId: authUserId };
       const result = await storage.createUserTransplantProgress(data);
       res.status(201).json(result);
     } catch (error) {
@@ -1628,8 +1642,15 @@ TONE & FORMAT:
 
   app.put("/api/transplant-progress/:id", async (req, res) => {
     try {
+      const authUserId = requireUserId(req, res);
+      if (authUserId === null) return;
       const id = parseInt(req.params.id);
-      const progress = await storage.updateUserTransplantProgress(id, req.body);
+      const own = await storage.getUserTransplantProgress(authUserId);
+      if (!own.some((p) => p.id === id)) {
+        return res.status(404).json({ error: "Progress record not found" });
+      }
+      const { userId: _ignored, ...update } = req.body ?? {};
+      const progress = await storage.updateUserTransplantProgress(id, update);
       if (!progress) {
         return res.status(404).json({ error: "Progress record not found" });
       }
@@ -1787,7 +1808,9 @@ TONE & FORMAT:
   // Journal entries endpoints
   app.post("/api/journal-entries", async (req, res) => {
     try {
-      const data = insertJournalEntrySchema.parse(req.body);
+      const authUserId = requireUserId(req, res);
+      if (authUserId === null) return;
+      const data = insertJournalEntrySchema.parse({ ...req.body, userId: authUserId });
       
       // Create the journal entry first
       let result = await storage.createJournalEntry(data);
@@ -1996,7 +2019,7 @@ TONE & FORMAT:
   });
 
   // Perplexity API routes for evidence-based health information
-  app.post("/api/evidence-health-info", async (req, res) => {
+  app.post("/api/evidence-health-info", requireAuth, async (req, res) => {
     try {
       // Check for Perplexity API key
       if (!process.env.PERPLEXITY_API_KEY) {
@@ -2029,7 +2052,7 @@ TONE & FORMAT:
     }
   });
 
-  app.post("/api/explain-medical-terms", async (req, res) => {
+  app.post("/api/explain-medical-terms", requireAuth, async (req, res) => {
     try {
       // Check for Perplexity API key
       if (!process.env.PERPLEXITY_API_KEY) {
