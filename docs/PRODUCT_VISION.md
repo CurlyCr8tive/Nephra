@@ -76,3 +76,4 @@ These need competitor research and user validation before being presented as uni
 - [AI_SAFETY.md](AI_SAFETY.md): AI behavior rules and evaluation plan
 - [DATA_PRIVACY.md](DATA_PRIVACY.md): data handling, risks, and required controls
 - [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md): what has been changed and verified
+- [TODO.md](TODO.md): deferred work (accessibility audit, clinical review, open items)
