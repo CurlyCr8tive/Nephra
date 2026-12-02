@@ -1154,9 +1154,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SECURITY: profile routes are only for the signed-in user's own record.
+  // Returns false (after sending 401/403) when the request isn't allowed.
+  const ensureOwnUser = (req: any, res: any, id: number): boolean => {
+    if (!req.isAuthenticated || !req.isAuthenticated() || !req.user?.id) {
+      res.status(401).json({ error: "Authentication required" });
+      return false;
+    }
+    if (req.user.id !== id) {
+      console.warn(`🚨 SECURITY: User ${req.user.id} attempted to access profile of user ${id}`);
+      res.status(403).json({ error: "Access denied" });
+      return false;
+    }
+    return true;
+  };
+
   app.get("/api/users/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      if (!ensureOwnUser(req, res, id)) return;
       const user = await storage.getUser(id);
       if (!user) {
         return res.status(404).json({ error: "User not found" });
@@ -1174,8 +1190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/users/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      if (!ensureOwnUser(req, res, id)) return;
       console.log(`PATCH updating user ${id} with partial data:`, req.body);
-      
+
       // Ensure the user exists
       const existingUser = await storage.getUser(id);
       if (!existingUser) {
@@ -1183,9 +1200,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "User not found" });
       }
       
-      // Validate the update data
-      const updateData = req.body;
-      
+      // Never let this route change credentials or identity fields
+      const { password, id: _id, username, replitUserId, authProvider, createdAt, ...updateData } = req.body;
+
       // Update the user (using the special handling in storage.updateUser)
       const user = await storage.updateUser(id, updateData);
       
@@ -1205,8 +1222,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/users/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      if (!ensureOwnUser(req, res, id)) return;
       console.log(`Updating user ${id} with data:`, req.body);
-      
+
       // Ensure the user exists
       const existingUser = await storage.getUser(id);
       if (!existingUser) {
@@ -1215,7 +1233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Validate user data without password (we don't want to update password here)
-      const { password, ...updateData } = req.body;
+      const { password, id: _id, username, replitUserId, authProvider, createdAt, ...updateData } = req.body;
       
       // Handle special fields
       // Convert string dates to Date objects

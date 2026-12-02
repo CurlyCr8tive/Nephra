@@ -2,6 +2,7 @@ import { createContext, useContext, ReactNode, useState, useCallback, useEffect 
 import { User } from "@shared/schema";
 import { UnitSystem } from "@/components/UnitToggle";
 import { useAuth } from "@/hooks/use-auth";
+import { queryClient } from "@/lib/queryClient";
 
 // SECURITY FIX: Only use sessionStorage for non-sensitive UI preferences
 // Never store user data, health data, or identifying information in any browser storage
@@ -97,9 +98,38 @@ export function UserProvider({ children, value }: UserProviderProps) {
     
     // Update state
     setUnitSystemInternal(newUnitSystem);
-    
-    // Could add server update here if we want to persist this in the user profile
-  }, []);
+
+    // Persist to the user's profile so the choice follows them across sessions
+    if (authUser?.id) {
+      fetch(`/api/users/${authUser.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preferredUnitSystem: newUnitSystem }),
+        credentials: 'include',
+      })
+        .then(response => {
+          if (response.ok) {
+            // Refresh the cached user so a stale profile value doesn't override this choice
+            queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+          } else {
+            console.error("Saving unit system preference failed:", response.status);
+          }
+        })
+        .catch(error => {
+          console.error("Error saving unit system preference:", error);
+        });
+    }
+  }, [authUser?.id]);
+
+  // Once the signed-in user loads, use the unit system saved on their profile
+  const savedProfileUnitSystem = authUser?.preferredUnitSystem;
+  useEffect(() => {
+    if (value?.unitSystem !== undefined) return;
+    if (savedProfileUnitSystem === 'metric' || savedProfileUnitSystem === 'imperial') {
+      setUnitSystemInternal(savedProfileUnitSystem);
+      saveUIPreference('nephra_unit_system', savedProfileUnitSystem);
+    }
+  }, [savedProfileUnitSystem, value?.unitSystem]);
   
   // Simple refresh function that doesn't make its own API calls
   const refreshUserData = useCallback(() => {
