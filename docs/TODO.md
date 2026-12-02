@@ -35,7 +35,6 @@ _Added 2026-12-02. Rules are live but marked "pending clinical review" in code._
 
 ## Other open items
 
-- [ ] **Security:** `POST /api/users` creates a user without sign-in and accepts any profile fields. Check whether anything uses it (registration uses `/api/register`); remove it or lock it down.
 - [ ] **Signed-in production tests** (never tried signed in): file upload on Medical Documents; open loops add/edit/close; six-section nav and energy modes on a phone.
 - [ ] **Dependabot alerts:** turn on in GitHub → Settings → Code security.
 - [ ] Decide on the unmounted community router and the legacy admin/migration tools (Roadmap 0.6).

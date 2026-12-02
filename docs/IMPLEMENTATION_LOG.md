@@ -4,6 +4,14 @@ Newest first. Only list work that has been implemented and tested; say how it wa
 
 ## 2026-12-02
 
+### Security: account creation locked down
+- Removed `POST /api/users`. Nothing in the app called it. It let anyone create accounts without signing in, accepted any profile field, stored the password unhashed, and returned it in the response. Unhashed passwords can't be used to sign in (`comparePasswords` rejects them), so the risk was spam accounts and username squatting, not account takeover.
+- `POST /api/register` now accepts only `username`, `password`, and `email`, with the same rules as the sign-up form (username ≥ 3, password ≥ 6, valid email if given). Internal fields like `id`, `authProvider`, and `replitUserId` are ignored.
+- Tests: `server/register.test.ts` (field whitelist, hashing, validation, duplicate usernames) and a check that `POST /api/users` returns 404. 167/167 pass; build passes.
+- Not checked: whether the route was ever used. Run the count query from the 2026-12-02 conversation in the Neon SQL editor.
+
+### Earlier on 2026-12-02 (navigation)
+
 ### Phase 1: six-section navigation, energy modes, Today, accessibility baseline
 - **Navigation:** bottom nav is now Today / My Health / Insights / Care / Access / Support (`shared/navigation.ts`). New hub pages (`client/src/pages/sections.tsx`) group existing pages; no existing page was rewritten or removed, and every old URL still works. `/` now opens `/today`; `/dashboard` still works.
 - **Energy modes:** Essential / Standard / Detailed, saved per user (`users.energy_mode`, added with `ADD COLUMN IF NOT EXISTS`, default `standard`). Validated endpoint `PUT /api/me/preferences` accepts only `energyMode`. Essential shows 3 things on Today: suggested next step, check-in, open loops.

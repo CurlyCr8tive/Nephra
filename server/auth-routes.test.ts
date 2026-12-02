@@ -227,3 +227,10 @@ describe("safety rules run server-side on every write", () => {
     expect(res.headers.get("x-nephra-safety")).toBeNull();
   });
 });
+
+describe("account creation", () => {
+  it("POST /api/users no longer exists (accounts come only from /api/register)", async () => {
+    const res = await call("POST", "/api/users", { body: { username: "synthetic", password: "x" } });
+    expect(res.status).toBe(404);
+  });
+});

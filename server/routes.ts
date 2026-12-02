@@ -9,7 +9,6 @@ import { setupAuth as setupReplitAuth, isAuthenticated as isReplitAuthenticated 
 import { calculateKSLS, interpretKSLS } from "./utils/ksls-calculator";
 import {
   type HealthMetrics,
-  insertUserSchema,
   insertHealthMetricsSchema,
   insertEmotionalCheckInSchema, 
   insertAiChatSchema,
@@ -1165,15 +1164,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User management endpoints
-  app.post("/api/users", async (req, res) => {
-    try {
-      const data = insertUserSchema.parse(req.body);
-      const result = await storage.createUser(data);
-      res.status(201).json(result);
-    } catch (error) {
-      res.status(400).json({ error: handleError(error) });
-    }
-  });
+  // SECURITY: there is deliberately no POST /api/users. Accounts are created only
+  // through POST /api/register (server/auth.ts), which hashes the password and
+  // accepts only username, password, and email.
 
   // SECURITY: profile routes are only for the signed-in user's own record.
   // Returns false (after sending 401/403) when the request isn't allowed.

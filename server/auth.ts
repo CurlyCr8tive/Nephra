@@ -8,6 +8,14 @@ import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { type User as SchemaUser } from "@shared/schema";
+import { z } from "zod";
+
+// Same rules as the sign-up form (client/src/pages/AuthPage.tsx).
+const registerSchema = z.object({
+  username: z.string().trim().min(3, "Username must be at least 3 characters").max(100),
+  password: z.string().min(6, "Password must be at least 6 characters").max(200),
+  email: z.string().trim().email("Please enter a valid email").max(320).optional().or(z.literal("")),
+});
 import {
   PORTFOLIO_DEMO_USERNAME,
   portfolioDemoProfile,
@@ -322,14 +330,23 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
+      // SECURITY: accept only the fields the sign-up form sends. Everything else
+      // (id, authProvider, replitUserId, profile data) is ignored.
+      const parsed = registerSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        return res.status(400).send(parsed.error.issues[0]?.message ?? "Invalid registration details");
+      }
+      const { username, password, email } = parsed.data;
+
+      const existingUser = await storage.getUserByUsername(username);
       if (existingUser) {
         return res.status(400).send("Username already exists");
       }
 
       const user = await storage.createUser({
-        ...req.body,
-        password: await hashPassword(req.body.password),
+        username,
+        email: email || null,
+        password: await hashPassword(password),
       });
 
       req.login(user, (err) => {
