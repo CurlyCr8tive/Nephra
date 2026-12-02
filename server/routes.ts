@@ -1,5 +1,5 @@
 import { createServer, Server } from "http";
-import type { Express } from "express";
+import express, { type Express } from "express";
 import { z } from "zod";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
@@ -42,7 +42,12 @@ import { transformHealthMetrics, logDataResults } from "./utils/dataTransformer"
 // Import news scraper
 import { fetchLatestKidneyNews, fetchNewsByCategory, refreshNewsCache, getNewsCacheStatus, NewsArticle } from "./news-scraper";
 // Import object storage service for file uploads
-import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import {
+  ObjectStorageService,
+  ObjectNotFoundError,
+  StorageNotConfiguredError,
+  MAX_UPLOAD_BYTES,
+} from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 
 // Initialize OpenAI
@@ -1459,20 +1464,59 @@ TONE & FORMAT:
 
   // Object Storage - File Upload Endpoints (replaces Supabase file storage)
   
-  // Get presigned URL for file upload
+  // Reserve an upload slot. The returned uploadURL is a same-origin endpoint
+  // (PUT /api/objects/upload/:id) that streams the file into the S3 bucket.
   app.post("/api/objects/upload", async (req, res) => {
     if (!req.isAuthenticated()) {
       return res.status(401).json({ error: "Not authenticated" });
     }
     try {
       const objectStorageService = new ObjectStorageService();
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const uploadURL = objectStorageService.createUploadURL();
       res.json({ uploadURL });
     } catch (error) {
+      if (error instanceof StorageNotConfiguredError) {
+        console.error(error.message);
+        return res.status(503).json({ error: "File storage is not configured" });
+      }
       console.error("Error getting upload URL:", error);
       res.status(500).json({ error: "Failed to get upload URL" });
     }
   });
+
+  // Receive the file body and store it in the bucket, owned by the uploader.
+  app.put(
+    "/api/objects/upload/:uploadId",
+    express.raw({ type: () => true, limit: MAX_UPLOAD_BYTES }),
+    async (req, res) => {
+      if (!req.isAuthenticated() || !req.user?.id) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        return res.status(400).json({ error: "Empty upload" });
+      }
+      try {
+        const objectStorageService = new ObjectStorageService();
+        const objectPath = await objectStorageService.putUpload(
+          req.params.uploadId,
+          req.body,
+          req.get("content-type") || "application/octet-stream",
+          String(req.user.id),
+        );
+        res.status(200).json({ objectPath });
+      } catch (error) {
+        if (error instanceof StorageNotConfiguredError) {
+          console.error(error.message);
+          return res.status(503).json({ error: "File storage is not configured" });
+        }
+        if (error instanceof ObjectNotFoundError) {
+          return res.status(404).json({ error: "Upload not found" });
+        }
+        console.error("Error storing upload:", error);
+        res.status(500).json({ error: "Failed to store file" });
+      }
+    },
+  );
 
   // Serve uploaded objects
   app.get("/objects/:objectPath(*)", async (req, res) => {
@@ -1482,22 +1526,26 @@ TONE & FORMAT:
       
       // Check if user can access the object
       const userId = req.isAuthenticated() ? String(req.user?.id) : undefined;
-      const canAccess = await objectStorageService.canAccessObjectEntity({
+      const canAccess = objectStorageService.canAccessObjectEntity({
         objectFile,
         userId,
         requestedPermission: ObjectPermission.READ,
       });
       
       if (!canAccess) {
-        return res.status(401).json({ error: "Unauthorized" });
+        // 404 rather than 401/403 so other users' file IDs can't be probed
+        return res.status(404).json({ error: "File not found" });
       }
-      
-      objectStorageService.downloadObject(objectFile, res);
+
+      await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
-      console.error("Error serving object:", error);
       if (error instanceof ObjectNotFoundError) {
         return res.status(404).json({ error: "File not found" });
       }
+      if (error instanceof StorageNotConfiguredError) {
+        return res.status(503).json({ error: "File storage is not configured" });
+      }
+      console.error("Error serving object:", error);
       return res.status(500).json({ error: "Error serving file" });
     }
   });
@@ -1511,8 +1559,11 @@ TONE & FORMAT:
       if (!file) {
         return res.status(404).json({ error: "File not found" });
       }
-      objectStorageService.downloadObject(file, res);
+      await objectStorageService.downloadObject(file, res);
     } catch (error) {
+      if (error instanceof StorageNotConfiguredError) {
+        return res.status(404).json({ error: "File not found" });
+      }
       console.error("Error searching for public object:", error);
       return res.status(500).json({ error: "Internal server error" });
     }
@@ -1541,6 +1592,12 @@ TONE & FORMAT:
       
       res.status(200).json({ objectPath });
     } catch (error) {
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "Uploaded file not found" });
+      }
+      if (error instanceof StorageNotConfiguredError) {
+        return res.status(503).json({ error: "File storage is not configured" });
+      }
       console.error("Error updating document:", error);
       res.status(500).json({ error: "Internal server error" });
     }

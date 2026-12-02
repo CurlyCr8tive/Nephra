@@ -247,8 +247,12 @@ export function setupAuth(app: Express) {
       }
       
       // Require JSON content-type for API endpoints to block form CSRF (handle charset variations)
+      // File uploads (PUT /api/objects/upload/:id) carry the file's own content type.
+      // They still must pass the origin check above, and a cross-site PUT with a
+      // non-simple content type can't be sent by a browser without a CORS preflight.
       const contentType = req.get('Content-Type');
-      if (req.path.startsWith('/api/') && (!contentType || !contentType.startsWith('application/json'))) {
+      const isFileUpload = method === 'PUT' && /^\/api\/objects\/upload\/[0-9a-f-]{36}$/.test(req.path);
+      if (req.path.startsWith('/api/') && !isFileUpload && (!contentType || !contentType.startsWith('application/json'))) {
         console.warn(`🚨 CSRF BLOCKED: Non-JSON content-type '${contentType}' on ${req.path}`);
         return res.status(403).json({ error: 'CSRF: JSON required' });
       }

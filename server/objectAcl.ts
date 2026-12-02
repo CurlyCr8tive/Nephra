@@ -1,123 +1,53 @@
-import { File } from "@google-cloud/storage";
-
-const ACL_POLICY_METADATA_KEY = "custom:aclPolicy";
-
-export enum ObjectAccessGroupType {}
-
-export interface ObjectAccessGroup {
-  type: ObjectAccessGroupType;
-  id: string;
-}
+// Access-control policy for stored objects.
+// The policy is kept in the object's own S3 metadata (x-amz-meta-acl-policy),
+// so every file carries its owner and visibility with it.
 
 export enum ObjectPermission {
   READ = "read",
   WRITE = "write",
 }
 
-export interface ObjectAclRule {
-  group: ObjectAccessGroup;
-  permission: ObjectPermission;
-}
-
 export interface ObjectAclPolicy {
   owner: string;
   visibility: "public" | "private";
-  aclRules?: Array<ObjectAclRule>;
 }
 
-function isPermissionAllowed(
-  requested: ObjectPermission,
-  granted: ObjectPermission,
-): boolean {
-  if (requested === ObjectPermission.READ) {
-    return [ObjectPermission.READ, ObjectPermission.WRITE].includes(granted);
+export const ACL_POLICY_METADATA_KEY = "acl-policy";
+
+export function parseAclPolicy(
+  metadata: Record<string, string> | undefined,
+): ObjectAclPolicy | null {
+  const raw = metadata?.[ACL_POLICY_METADATA_KEY];
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.owner === "string" && (parsed.visibility === "public" || parsed.visibility === "private")) {
+      return { owner: parsed.owner, visibility: parsed.visibility };
+    }
+  } catch {
+    // fall through
   }
-  return granted === ObjectPermission.WRITE;
+  return null;
 }
 
-abstract class BaseObjectAccessGroup implements ObjectAccessGroup {
-  constructor(
-    public readonly type: ObjectAccessGroupType,
-    public readonly id: string,
-  ) {}
-
-  public abstract hasMember(userId: string): Promise<boolean>;
+export function serializeAclPolicy(policy: ObjectAclPolicy): Record<string, string> {
+  return { [ACL_POLICY_METADATA_KEY]: JSON.stringify(policy) };
 }
 
-function createObjectAccessGroup(
-  group: ObjectAccessGroup,
-): BaseObjectAccessGroup {
-  switch (group.type) {
-    default:
-      throw new Error(`Unknown access group type: ${group.type}`);
-  }
-}
-
-export async function setObjectAclPolicy(
-  objectFile: File,
-  aclPolicy: ObjectAclPolicy,
-): Promise<void> {
-  const [exists] = await objectFile.exists();
-  if (!exists) {
-    throw new Error(`Object not found: ${objectFile.name}`);
-  }
-
-  await objectFile.setMetadata({
-    metadata: {
-      [ACL_POLICY_METADATA_KEY]: JSON.stringify(aclPolicy),
-    },
-  });
-}
-
-export async function getObjectAclPolicy(
-  objectFile: File,
-): Promise<ObjectAclPolicy | null> {
-  const [metadata] = await objectFile.getMetadata();
-  const aclPolicy = metadata?.metadata?.[ACL_POLICY_METADATA_KEY];
-  if (!aclPolicy) {
-    return null;
-  }
-  return JSON.parse(aclPolicy as string);
-}
-
-export async function canAccessObject({
+export function canAccessObject({
   userId,
-  objectFile,
+  aclPolicy,
   requestedPermission,
 }: {
   userId?: string;
-  objectFile: File;
+  aclPolicy: ObjectAclPolicy | null;
   requestedPermission: ObjectPermission;
-}): Promise<boolean> {
-  const aclPolicy = await getObjectAclPolicy(objectFile);
-  if (!aclPolicy) {
-    return false;
-  }
+}): boolean {
+  // Objects without a policy are never readable: fail closed.
+  if (!aclPolicy) return false;
 
-  if (
-    aclPolicy.visibility === "public" &&
-    requestedPermission === ObjectPermission.READ
-  ) {
+  if (aclPolicy.visibility === "public" && requestedPermission === ObjectPermission.READ) {
     return true;
   }
-
-  if (!userId) {
-    return false;
-  }
-
-  if (aclPolicy.owner === userId) {
-    return true;
-  }
-
-  for (const rule of aclPolicy.aclRules || []) {
-    const accessGroup = createObjectAccessGroup(rule.group);
-    if (
-      (await accessGroup.hasMember(userId)) &&
-      isPermissionAllowed(requestedPermission, rule.permission)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  return !!userId && aclPolicy.owner === userId;
 }

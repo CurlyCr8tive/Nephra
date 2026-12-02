@@ -6,8 +6,13 @@ import { runMigrations } from "./migrate";
 import { storage } from "./storage";
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+// File uploads (PUT /api/objects/upload/:id) read the raw body themselves,
+// so the JSON/form parsers must not consume it first.
+const isRawUpload = (req: express.Request) => req.path.startsWith("/api/objects/upload/");
+const jsonParser = express.json();
+const formParser = express.urlencoded({ extended: false });
+app.use((req, res, next) => (isRawUpload(req) ? next() : jsonParser(req, res, next)));
+app.use((req, res, next) => (isRawUpload(req) ? next() : formParser(req, res, next)));
 
 app.use((req, res, next) => {
   const start = Date.now();
