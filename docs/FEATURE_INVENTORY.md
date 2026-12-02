@@ -61,7 +61,7 @@ _Audit date: 2026-12-02. Based on inspection of the repository at commit `563232
 | Advocacy contacts | 🧩 | Specialist/coordinator fields on `users` only. |
 | Document organizer | 🟡 | `MedicalDocuments.tsx` + new S3 storage; medical documents only, no categories for agency/financial docs. |
 | Patient Advocacy Workspace (correspondence) | ⬜ | |
-| Open-loop management | ⬜ | |
+| Open-loop management | ✅ | Built 2026-12-02: `/loops` page, dashboard card, `/api/open-loops`. Links to other records (`sourceType`/`sourceId`) exist in the schema but aren't used in the UI yet. |
 | Healthcare barrier detection | ⬜ ⚖️ | |
 | Hospitalization and critical-care navigator | ⬜ ⚖️ | |
 | Medical decision-support workspace (proxy) | ⬜ ⚖️ | |

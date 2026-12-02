@@ -58,7 +58,7 @@ Route changes keep the old paths as redirects so bookmarks still work.
 
 | # | Item | Acceptance criteria |
 |---|---|---|
-| 3.1 | **Open loops** _(recommended first slice)_ | Create, assign due date, link to records, mark resolved with outcome. Today shows overdue loops. |
+| 3.1 | **Open loops** _(built 2026-12-02)_ | Create, assign due date, link to records, mark resolved with outcome. Today shows overdue loops. |
 | 3.2 | Healthcare Access Navigator | Coverage records with renewal dates and reminders. No eligibility decisions. |
 | 3.3 | Administrative interaction log | Log calls, letters, and portal messages with reference numbers; each can open a loop. |
 | 3.4 | Correspondence drafting | Drafts letters from the user's own facts; never invents policy or deadlines; user must edit before export. |

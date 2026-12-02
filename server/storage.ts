@@ -10,7 +10,8 @@ import {
   educationResources, type EducationResource, type InsertEducationResource,
   healthAlerts, type HealthAlert, type InsertHealthAlert,
   medicationReminders, type MedicationReminder, type InsertMedicationReminder,
-  medicalAppointments, type MedicalAppointment, type InsertMedicalAppointment
+  medicalAppointments, type MedicalAppointment, type InsertMedicalAppointment,
+  openLoops, type OpenLoop, type CreateOpenLoop, type UpdateOpenLoop
 } from "@shared/schema";
 
 import session from "express-session";
@@ -93,6 +94,12 @@ export interface IStorage {
   createMedicalAppointment(appointment: InsertMedicalAppointment): Promise<MedicalAppointment>;
   updateMedicalAppointment(id: number, appointment: Partial<InsertMedicalAppointment>): Promise<MedicalAppointment | undefined>;
   deleteMedicalAppointment(id: number): Promise<boolean>;
+
+  // Open loops. Every method is scoped to the owner in the query itself.
+  getOpenLoops(userId: number): Promise<OpenLoop[]>;
+  createOpenLoop(userId: number, loop: CreateOpenLoop): Promise<OpenLoop>;
+  updateOpenLoop(userId: number, id: number, patch: UpdateOpenLoop): Promise<OpenLoop | undefined>;
+  deleteOpenLoop(userId: number, id: number): Promise<boolean>;
   
   // Session storage
   sessionStore: session.Store;
@@ -534,6 +541,46 @@ class DatabaseStorage implements IStorage {
   async getUserByReplitId(replitUserId: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.replitUserId, replitUserId));
     return user;
+  }
+
+  // Open loops
+  async getOpenLoops(userId: number): Promise<OpenLoop[]> {
+    return await db.select()
+      .from(openLoops)
+      .where(eq(openLoops.userId, userId))
+      .orderBy(desc(openLoops.updatedAt));
+  }
+
+  async createOpenLoop(userId: number, loop: CreateOpenLoop): Promise<OpenLoop> {
+    const now = new Date();
+    const closed = loop.status === "resolved" || loop.status === "dropped";
+    const [result] = await db.insert(openLoops).values({
+      ...loop,
+      userId,
+      createdAt: now,
+      updatedAt: now,
+      resolvedAt: closed ? now : null,
+    }).returning();
+    return result;
+  }
+
+  async updateOpenLoop(userId: number, id: number, patch: UpdateOpenLoop): Promise<OpenLoop | undefined> {
+    const changes: Record<string, unknown> = { ...patch, updatedAt: new Date() };
+    if (patch.status) {
+      const closed = patch.status === "resolved" || patch.status === "dropped";
+      changes.resolvedAt = closed ? new Date() : null;
+    }
+    const [result] = await db.update(openLoops)
+      .set(changes)
+      .where(and(eq(openLoops.id, id), eq(openLoops.userId, userId)))
+      .returning();
+    return result;
+  }
+
+  async deleteOpenLoop(userId: number, id: number): Promise<boolean> {
+    const result = await db.delete(openLoops)
+      .where(and(eq(openLoops.id, id), eq(openLoops.userId, userId)));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

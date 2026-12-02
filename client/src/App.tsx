@@ -12,6 +12,7 @@ import EducationHub from "@/pages/EducationHub";
 import ProfilePage from "@/pages/ProfilePage";
 import AdminPage from "@/pages/AdminPage";
 import LogHistoryPage from "@/pages/LogHistoryPage";
+import OpenLoopsPage from "@/pages/OpenLoopsPage";
 import AuthPage from "@/pages/AuthPage";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
@@ -95,6 +96,7 @@ function App() {
           <Route path="/profile" component={ProfilePage} />
           <Route path="/chat" component={AIChatView} />
           <Route path="/log-history" component={LogHistoryPage} />
+          <Route path="/loops" component={OpenLoopsPage} />
           <Route path="/admin" component={AdminPage} />
           <Route path="/">
             {user ? <Redirect to="/dashboard" /> : <Redirect to="/auth" />}

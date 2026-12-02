@@ -131,6 +131,10 @@ const PROTECTED: [string, string][] = [
   ["GET", "/api/supabase/chat-history"],
   ["POST", "/api/objects/upload"],
   ["POST", "/api/education-resources"],
+  ["GET", "/api/open-loops"],
+  ["POST", "/api/open-loops"],
+  ["PATCH", "/api/open-loops/1"],
+  ["DELETE", "/api/open-loops/1"],
 ];
 
 describe("signed-out requests are refused", () => {

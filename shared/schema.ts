@@ -316,6 +316,30 @@ export const medicalAppointments = pgTable("medical_appointments", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+
+// Open loops: healthcare tasks, questions, and problems the user is waiting to
+// see resolved (a referral, a callback, a prior authorization, a lab result).
+export const OPEN_LOOP_CATEGORIES = ["medical", "access", "admin", "caregiver", "personal"] as const;
+export const OPEN_LOOP_STATUSES = ["open", "waiting", "resolved", "dropped"] as const;
+
+export const openLoops = pgTable("open_loops", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  details: text("details"),
+  category: text("category").notNull().default("medical"),
+  status: text("status").notNull().default("open"),
+  waitingOn: text("waiting_on"),   // who or what the user is waiting on
+  nextStep: text("next_step"),
+  dueDate: timestamp("due_date"),
+  outcome: text("outcome"),        // what actually happened, recorded when closed
+  sourceType: text("source_type"), // optional link to another record, e.g. "appointment"
+  sourceId: integer("source_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+}, (t) => [index("idx_open_loops_user").on(t.userId)]);
+
 // Community support features
 
 // Community forums - categories table
@@ -587,3 +611,29 @@ export type MedicationReminder = typeof medicationReminders.$inferSelect;
 
 export type InsertMedicalAppointment = z.infer<typeof insertMedicalAppointmentSchema>;
 export type MedicalAppointment = typeof medicalAppointments.$inferSelect;
+
+// Open loops: API input validation. userId always comes from the session.
+const optionalText = (max: number) => z.string().trim().max(max).optional().nullable();
+const openLoopFields = z.object({
+  title: z.string().trim().min(1, "Title is required").max(200),
+  details: optionalText(2000),
+  category: z.enum(OPEN_LOOP_CATEGORIES),
+  status: z.enum(OPEN_LOOP_STATUSES),
+  waitingOn: optionalText(200),
+  nextStep: optionalText(500),
+  dueDate: z.coerce.date().optional().nullable(),
+  sourceType: optionalText(50),
+  sourceId: z.number().int().positive().optional().nullable(),
+});
+// Defaults apply on create only; an edit must never reset fields it didn't send.
+export const createOpenLoopSchema = openLoopFields.extend({
+  category: openLoopFields.shape.category.default("medical"),
+  status: openLoopFields.shape.status.default("open"),
+});
+export const updateOpenLoopSchema = openLoopFields
+  .extend({ outcome: optionalText(2000) })
+  .partial()
+  .strict();
+export type CreateOpenLoop = z.infer<typeof createOpenLoopSchema>;
+export type UpdateOpenLoop = z.infer<typeof updateOpenLoopSchema>;
+export type OpenLoop = typeof openLoops.$inferSelect;

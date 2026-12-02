@@ -14,6 +14,7 @@ import { useHealthData } from "@/hooks/useHealthData";
 import { useUser } from "@/contexts/UserContext";
 import { useKSLSFromMetrics } from "@/hooks/useKSLS";
 import HealthMetricAlert from "@/components/HealthMetricAlert";
+import OpenLoopsCard from "@/components/OpenLoopsCard";
 
 export default function Dashboard() {
   const [, navigate] = useLocation();
@@ -113,6 +114,7 @@ export default function Dashboard() {
             </div>
           )}
           
+          <OpenLoopsCard />
           <HealthStatusCard />
           <EmotionalCheckInCard />
           

@@ -32,6 +32,7 @@ import healthLogRouter from "./health-log-router";
 import healthAlertsRouter from "./health-alerts-router";
 import statusRouter from "./status-router";
 import kslsRouter from "./ksls-router";
+import openLoopsRouter from "./open-loops-router";
 import { getEvidenceBasedHealthInfo, explainMedicalTerms } from "./perplexity-service";
 
 // Import OpenAI
@@ -224,6 +225,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   // Mount KSLS router for Kidney Stress Load Score calculations
   app.use('/api/ksls', kslsRouter);
+
+  // Open loops: tasks and questions waiting on a resolution
+  app.use('/api/open-loops', openLoopsRouter);
   
   // SECURITY NOTE: Hardcoded backdoor endpoint removed for security compliance
   // All health data operations now require proper authentication through standard endpoints

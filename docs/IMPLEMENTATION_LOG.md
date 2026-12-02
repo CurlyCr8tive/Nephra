@@ -4,6 +4,16 @@ Newest first. Only list work that has been implemented and tested; say how it wa
 
 ## 2026-12-02
 
+### Phase 3.1: Open loops
+- **What:** track healthcare tasks you're waiting to see resolved (referrals, callbacks, prior authorizations, forms, results), with type, who you're waiting on, next step, follow-up date, notes, and the outcome when closed.
+- **Data:** new `open_loops` table (`shared/schema.ts`), created on boot by `server/migrate.ts` with `CREATE TABLE IF NOT EXISTS`. Additive; no existing data touched.
+- **API:** `server/open-loops-router.ts` at `/api/open-loops` (GET, POST, PATCH `/:id`, DELETE `/:id`). Sign-in required; user id always from the session; every query is scoped to the owner in SQL, so another user's loop returns 404. Input validated with zod; edits can't change ownership.
+- **UI:** `/loops` page (Open/Closed tabs, add/edit, "I'm waiting on someone", close with outcome as Resolved or No longer needed, reopen, delete with confirmation). An Open loops card on the dashboard shows past-due follow-ups first and the top 3.
+- **Tests:** `shared/open-loops.test.ts` (overdue and ordering), `server/open-loops-router.test.ts` (auth, ownership, validation), plus the four routes in `auth-routes.test.ts`. A test caught that partial edits would reset the loop's type; fixed.
+- Verified: typecheck, 136/136 tests, build. Not yet tried by a signed-in user in production.
+
+### Earlier on 2026-12-02 (safety)
+
 ### Phase 0.1 + 0.2: authorization sweep and server-side safety rules
 - **Auth sweep:** checked every route in `server/`. Two more gaps fixed:
   - `POST /api/log-health` accepted a user id from the request body when signed out. It now requires sign-in and always uses the signed-in user.

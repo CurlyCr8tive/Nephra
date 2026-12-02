@@ -9,6 +9,26 @@
 import { pool } from "./db";
 
 const MIGRATIONS: string[] = [
+  // ── open_loops (new table, additive) ────────────────────────────────────────
+  `CREATE TABLE IF NOT EXISTS open_loops (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    details TEXT,
+    category TEXT NOT NULL DEFAULT 'medical',
+    status TEXT NOT NULL DEFAULT 'open',
+    waiting_on TEXT,
+    next_step TEXT,
+    due_date TIMESTAMP,
+    outcome TEXT,
+    source_type TEXT,
+    source_id INTEGER,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW(),
+    resolved_at TIMESTAMP
+  )`,
+  "CREATE INDEX IF NOT EXISTS idx_open_loops_user ON open_loops (user_id)",
+
   // ── health_metrics ──────────────────────────────────────────────────────────
   "ALTER TABLE health_metrics ADD COLUMN IF NOT EXISTS hydration DOUBLE PRECISION",
   "ALTER TABLE health_metrics ADD COLUMN IF NOT EXISTS systolic_bp INTEGER",
