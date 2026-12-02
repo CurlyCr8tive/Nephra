@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { EmotionalCheckIn, InsertEmotionalCheckIn } from "@shared/schema";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -14,28 +14,32 @@ export function useEmotionalCheckIn({ userId }: UseEmotionalCheckInProps) {
   const [todayCheckIn, setTodayCheckIn] = useState<EmotionalCheckIn | null>(null);
 
   // Get the latest emotional check-in
-  const { data: latestCheckIn, isLoading: isLoadingLatest } = useQuery({
+  const { data: latestCheckIn, isLoading: isLoadingLatest } = useQuery<EmotionalCheckIn[]>({
     queryKey: [`/api/emotional-check-in/${userId}?limit=1`],
-    onSuccess: (data) => {
-      if (data && data.length > 0) {
-        // Check if the latest record is from today
-        const today = new Date();
-        const latestDate = new Date(data[0].date);
-        
-        if (
-          today.getFullYear() === latestDate.getFullYear() &&
-          today.getMonth() === latestDate.getMonth() &&
-          today.getDate() === latestDate.getDate()
-        ) {
-          setTodayCheckIn(data[0]);
-        }
-      }
-    },
     enabled: !!userId,
   });
 
+  // TanStack Query v5 removed useQuery's onSuccess callback, so detecting
+  // "is the latest check-in from today" has to happen as a side effect instead.
+  useEffect(() => {
+    if (latestCheckIn && latestCheckIn.length > 0) {
+      const today = new Date();
+      const latestDate = new Date(latestCheckIn[0].date ?? 0);
+
+      if (
+        today.getFullYear() === latestDate.getFullYear() &&
+        today.getMonth() === latestDate.getMonth() &&
+        today.getDate() === latestDate.getDate()
+      ) {
+        setTodayCheckIn(latestCheckIn[0]);
+        return;
+      }
+    }
+    setTodayCheckIn(null);
+  }, [latestCheckIn]);
+
   // Get recent emotional check-ins
-  const { data: recentCheckIns, isLoading: isLoadingRecent } = useQuery({
+  const { data: recentCheckIns, isLoading: isLoadingRecent } = useQuery<EmotionalCheckIn[]>({
     queryKey: [`/api/emotional-check-in/${userId}?limit=5`],
     enabled: !!userId,
   });

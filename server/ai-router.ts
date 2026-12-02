@@ -33,47 +33,60 @@ router.post("/chat", async (req: Request, res: Response) => {
     
     // Build enhanced context with symptom data for AI
     const enhancedContext = context || "";
-    const symptomContext = symptomAnalysis.confidence !== "none" 
-      ? `\n[Symptom Analysis: Fatigue=${symptomAnalysis.fatigue_score}/10, Pain=${symptomAnalysis.pain_score}/10, Stress=${symptomAnalysis.stress_score}/10, Confidence=${symptomAnalysis.confidence}]`
+    const hasSymptomEstimate = symptomAnalysis.fatigue_score !== null
+      || symptomAnalysis.pain_score !== null
+      || symptomAnalysis.stress_score !== null;
+    const symptomContext = hasSymptomEstimate
+      ? `\n[Symptom Analysis: Fatigue=${symptomAnalysis.fatigue_score ?? "n/a"}/10, Pain=${symptomAnalysis.pain_score ?? "n/a"}/10, Stress=${symptomAnalysis.stress_score ?? "n/a"}/10, Confidence=${symptomAnalysis.confidence}]`
       : "";
-    
+
+    // getNephraSupportChat takes a structured user-context object, not free text,
+    // so any extra context we've gathered is prepended onto the message itself.
+    const extraContext = enhancedContext + symptomContext;
+    const promptWithContext = extraContext
+      ? `${extraContext}\n\n${userMessage}`
+      : userMessage;
+
     // Get the AI response with symptom-enhanced context
-    let aiResponse = await openaiService.getNephraSupportChat(userMessage, enhancedContext + symptomContext);
-    
+    let aiResponse = await openaiService.getNephraSupportChat(promptWithContext);
+
     // Add KSLS tracking suggestion if symptoms are significant
     if (kslsSuggestion) {
       aiResponse += "\n\n💡 " + kslsSuggestion.message;
     }
-    
+
     // Extract tags and emotions from symptom analysis
     let tags: string[] = [];
     let emotionalScore: number | undefined = undefined;
-    
+
     // Use symptom extractor results for tagging
-    if (symptomAnalysis.fatigue_score >= 5) {
+    if ((symptomAnalysis.fatigue_score ?? 0) >= 5) {
       tags.push('fatigue');
-      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.fatigue_score);
+      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.fatigue_score ?? 0);
     }
-    
-    if (symptomAnalysis.pain_score >= 3) {
+
+    if ((symptomAnalysis.pain_score ?? 0) >= 3) {
       tags.push('pain');
-      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.pain_score);
+      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.pain_score ?? 0);
     }
-    
-    if (symptomAnalysis.stress_score >= 5) {
+
+    if ((symptomAnalysis.stress_score ?? 0) >= 5) {
       tags.push('stress');
-      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.stress_score);
+      emotionalScore = Math.max(emotionalScore || 0, symptomAnalysis.stress_score ?? 0);
     }
-    
+
     // Add detected trigger keywords as additional tags
-    if (symptomAnalysis.detected_triggers && symptomAnalysis.detected_triggers.length > 0) {
-      symptomAnalysis.detected_triggers.forEach(trigger => {
-        const triggerTag = trigger.replace(/\s+/g, '_').toLowerCase();
-        if (!tags.includes(triggerTag)) {
-          tags.push(triggerTag);
-        }
-      });
-    }
+    const allTriggers = [
+      ...symptomAnalysis.detected_triggers.fatigue,
+      ...symptomAnalysis.detected_triggers.pain,
+      ...symptomAnalysis.detected_triggers.stress,
+    ];
+    allTriggers.forEach((trigger: string) => {
+      const triggerTag = trigger.replace(/\s+/g, '_').toLowerCase();
+      if (!tags.includes(triggerTag)) {
+        tags.push(triggerTag);
+      }
+    });
     
     // Save the chat to the local database
     const chat = await storage.createAiChat({

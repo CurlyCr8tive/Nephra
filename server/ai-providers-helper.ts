@@ -266,7 +266,7 @@ export const getResponseFromAvailableProvider = async (
           // Access content safely
           if (message.content && message.content.length > 0) {
             const firstContent = message.content[0];
-            if (typeof firstContent.text === 'string') {
+            if (firstContent.type === 'text') {
               response = firstContent.text;
             } else {
               // Handle non-text content or other formats

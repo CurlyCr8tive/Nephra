@@ -6,7 +6,9 @@ import { useToast } from './use-toast';
 import { supabase } from '@/lib/supabaseClient';
 
 interface SupabaseContextType {
-  supabase: SupabaseClient;
+  // Supabase is optional in this app -- it's only used for file storage/auth
+  // extras, and the client is null when it isn't configured (see supabaseClient.ts).
+  supabase: SupabaseClient | null;
   isConnected: boolean;
   isConnecting: boolean;
   error: Error | null;

@@ -8,13 +8,14 @@ import {
   medicationReminders,
   transplantSteps,
   userTransplantProgress,
+  type InsertUser,
 } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 
 export const PORTFOLIO_DEMO_USERNAME = "portfolio_demo";
 
-export const portfolioDemoProfile = {
+export const portfolioDemoProfile: Partial<InsertUser> = {
   username: PORTFOLIO_DEMO_USERNAME,
   email: "demo@nephra.app",
   firstName: "Maya",
@@ -48,7 +49,7 @@ export const portfolioDemoProfile = {
   recommendedDailyHydration: 84,
   targetBloodPressureSystolic: 120,
   targetBloodPressureDiastolic: 80,
-} as const;
+};
 
 type DemoMetricSeed = {
   daysAgo: number;

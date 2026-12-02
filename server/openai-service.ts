@@ -61,7 +61,7 @@ export async function validateMedicalDocument(
       response_format: { type: "json_object" }
     });
 
-    return JSON.parse(response.choices[0].message.content) as ValidationResult;
+    return JSON.parse(response.choices[0].message.content ?? "{}") as ValidationResult;
   } catch (error) {
     console.error("Error validating document with OpenAI:", error);
     return {
@@ -132,7 +132,7 @@ export async function validateHealthMetrics(
       response_format: { type: "json_object" }
     });
 
-    return JSON.parse(response.choices[0].message.content) as ValidationResult;
+    return JSON.parse(response.choices[0].message.content ?? "{}") as ValidationResult;
   } catch (error) {
     console.error("Error validating health metrics with OpenAI:", error);
     return {
@@ -267,7 +267,7 @@ export async function analyzeJournalEntry(journalText: string): Promise<{
       response_format: { type: "json_object" }
     });
 
-    return JSON.parse(response.choices[0].message.content) as {
+    return JSON.parse(response.choices[0].message.content ?? "{}") as {
       sentiment: string;
       emotions: string[];
       analysis: string;

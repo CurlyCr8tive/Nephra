@@ -70,13 +70,15 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
     },
   });
 
+  // react-hook-form's useFieldArray types assume array items are objects; "times" is a
+  // plain string[] (works fine at runtime), so the generics need a narrow escape hatch here.
   const { fields, append, remove } = useFieldArray({
-    control: form.control,
+    control: form.control as any,
     name: "times",
   });
 
   // Fetch medication reminders
-  const { data: medications = [], isLoading } = useQuery({
+  const { data: medications = [], isLoading } = useQuery<MedicationReminder[]>({
     queryKey: ["/api/medication-reminders", user?.id],
     enabled: !!user?.id,
   });
@@ -92,10 +94,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
         endDate: endDate?.toISOString() || null,
       };
       
-      return apiRequest("/api/medication-reminders", {
-        method: "POST",
-        body: JSON.stringify(medicationData),
-      });
+      return apiRequest("POST", "/api/medication-reminders", medicationData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medication-reminders"] });
@@ -125,10 +124,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
         ...(endDate && { endDate: endDate.toISOString() }),
       };
       
-      return apiRequest(`/api/medication-reminders/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(medicationData),
-      });
+      return apiRequest("PATCH", `/api/medication-reminders/${id}`, medicationData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medication-reminders"] });
@@ -152,9 +148,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
   // Delete medication mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/medication-reminders/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/medication-reminders/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medication-reminders"] });
@@ -175,10 +169,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
   // Toggle active status mutation
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number, isActive: boolean }) => {
-      return apiRequest(`/api/medication-reminders/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive }),
-      });
+      return apiRequest("PATCH", `/api/medication-reminders/${id}`, { isActive });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medication-reminders"] });
@@ -534,6 +525,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
                           data-testid="textarea-notes"
                           className="resize-none"
                           {...field}
+                          value={field.value ?? ""}
                         />
                       </FormControl>
                       <FormMessage />
@@ -647,7 +639,7 @@ export function MedicationReminder({ className }: MedicationReminderProps) {
                         {/* Active Toggle */}
                         <div className="flex items-center gap-2">
                           <Switch
-                            checked={medication.isActive}
+                            checked={medication.isActive ?? false}
                             onCheckedChange={(checked) => 
                               toggleActiveMutation.mutate({ id: medication.id, isActive: checked })
                             }

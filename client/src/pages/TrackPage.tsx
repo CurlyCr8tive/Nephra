@@ -902,8 +902,11 @@ export default function TrackPage() {
                           </div>
                         )}
                         
+                        {weeklyMetrics[0].hydration == null ? (
+                          <p className="font-medium text-sm mb-2 text-neutral-700">No hydration reading yet for your latest log.</p>
+                        ) : (<>
                         <p className="font-medium text-sm mb-2 text-blue-600">
-                          {weeklyMetrics[0]?.hydration && weeklyMetrics[0].hydration >= 2.5 ? 
+                          {weeklyMetrics[0]?.hydration && weeklyMetrics[0].hydration >= 2.5 ?
                             "Your hydration levels are excellent! Great work staying well-hydrated." :
                             weeklyMetrics[0]?.hydration && weeklyMetrics[0].hydration >= 1.5 ?
                             "Your hydration is adequate, but could be improved for optimal kidney health." :
@@ -924,26 +927,27 @@ export default function TrackPage() {
                         
                         <div className="flex items-center mb-2">
                           <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                            weeklyMetrics[0].hydration >= 2 ? 'bg-green-500' : 
-                            weeklyMetrics[0].hydration >= 1.5 ? 'bg-blue-500' : 
+                            (weeklyMetrics[0].hydration ?? 0) >= 2 ? 'bg-green-500' :
+                            (weeklyMetrics[0].hydration ?? 0) >= 1.5 ? 'bg-blue-500' :
                             'bg-amber-500'
                           }`}></span>
                           <p className="text-xs font-medium text-neutral-700">
-                            {weeklyMetrics[0].hydration >= 2.5 ? 'Excellent hydration helps protect kidney function' :
-                             weeklyMetrics[0].hydration >= 1.5 ? 'Moderate hydration - aim for 2-3L daily' :
+                            {(weeklyMetrics[0].hydration ?? 0) >= 2.5 ? 'Excellent hydration helps protect kidney function' :
+                             (weeklyMetrics[0].hydration ?? 0) >= 1.5 ? 'Moderate hydration - aim for 2-3L daily' :
                              'Low hydration may impact kidney function over time'}
                           </p>
                         </div>
-                        
+
                         <div className="mt-3 bg-white p-3 rounded border border-blue-200">
                           <p className="text-xs text-neutral-700">
-                            <strong>Tip:</strong> {weeklyMetrics[0].hydration < 1.5 ? 
+                            <strong>Tip:</strong> {(weeklyMetrics[0].hydration ?? 0) < 1.5 ?
                               "Try setting water intake reminders throughout the day. Aim for at least 2L daily for kidney health." :
-                              weeklyMetrics[0].hydration < 2 ?
+                              (weeklyMetrics[0].hydration ?? 0) < 2 ?
                               "You're on track with hydration. Try adding another glass of water in the morning and evening." :
                               "Excellent hydration habits! Keep up the good work to maintain kidney health."}
                           </p>
                         </div>
+                        </>)}
                       </div>
                     )}
                     
@@ -1021,14 +1025,17 @@ export default function TrackPage() {
                           </div>
                         )}
                         
+                        {weeklyMetrics[0].systolicBP == null || weeklyMetrics[0].diastolicBP == null ? (
+                          <p className="font-medium text-sm mb-2 text-neutral-700">No blood pressure reading yet for your latest log.</p>
+                        ) : (<>
                         <p className={`font-medium text-sm mb-2 ${
-                          weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 'text-red-600' : 
-                          weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ? 'text-amber-600' : 
+                          (weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ? 'text-red-600' :
+                          (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ? 'text-amber-600' :
                           'text-green-600'
                         }`}>
-                          {weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 
+                          {(weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ?
                             "Your blood pressure is elevated. This can impact kidney health over time." :
-                            weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ?
+                            (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ?
                             "Your blood pressure is slightly elevated. Monitor closely." :
                             "Your blood pressure is within a healthy range. Great work!"}
                         </p>
@@ -1046,28 +1053,29 @@ export default function TrackPage() {
                         
                         <div className="flex items-center mb-2">
                           <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                            weeklyMetrics[0].systolicBP < 130 && weeklyMetrics[0].diastolicBP < 80 ? 'bg-green-500' : 
-                            weeklyMetrics[0].systolicBP < 140 && weeklyMetrics[0].diastolicBP < 90 ? 'bg-amber-500' : 
+                            (weeklyMetrics[0].systolicBP ?? 0) < 130 && (weeklyMetrics[0].diastolicBP ?? 0) < 80 ? 'bg-green-500' :
+                            (weeklyMetrics[0].systolicBP ?? 0) < 140 && (weeklyMetrics[0].diastolicBP ?? 0) < 90 ? 'bg-amber-500' :
                             'bg-red-500'
                           }`}></span>
                           <p className="text-xs font-medium text-neutral-700">
-                            {weeklyMetrics[0].systolicBP < 130 && weeklyMetrics[0].diastolicBP < 80 ? 
+                            {(weeklyMetrics[0].systolicBP ?? 0) < 130 && (weeklyMetrics[0].diastolicBP ?? 0) < 80 ?
                               'Healthy blood pressure is protective for kidneys' :
-                             weeklyMetrics[0].systolicBP < 140 && weeklyMetrics[0].diastolicBP < 90 ? 
+                             (weeklyMetrics[0].systolicBP ?? 0) < 140 && (weeklyMetrics[0].diastolicBP ?? 0) < 90 ?
                               'Borderline blood pressure - monitor closely' :
                               'Elevated blood pressure increases kidney disease risk'}
                           </p>
                         </div>
-                        
+
                         <div className="mt-3 bg-white p-3 rounded border border-blue-200">
                           <p className="text-xs text-neutral-700">
-                            <strong>Action:</strong> {weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 
+                            <strong>Action:</strong> {(weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ?
                               "Discuss your blood pressure readings with your healthcare provider. Regular monitoring is essential." :
-                              weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ?
+                              (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ?
                               "Consider lifestyle changes like reduced sodium intake and regular exercise to help manage blood pressure." :
                               "Maintain your healthy diet and exercise routine to keep your blood pressure in this optimal range."}
                           </p>
                         </div>
+                        </>)}
                       </div>
                     )}
                     
@@ -1522,7 +1530,8 @@ export default function TrackPage() {
                                 age: (user as any)?.age ?? undefined,
                                 sex_assigned_at_birth: (() => {
                                   const g = (user as any)?.gender?.toLowerCase();
-                                  return ["male", "female", "intersex"].includes(g) ? g : undefined;
+                                  if (g === "male" || g === "female") return g;
+                                  return g === "intersex" || g === "other" ? "other" : undefined;
                                 })(),
                                 race_ethnicity: (user as any)?.race ?? undefined,
                                 ckd_stage: (user as any)?.kidneyDiseaseStage ?? undefined,

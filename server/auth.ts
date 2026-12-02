@@ -7,7 +7,7 @@ import cookieParser from "cookie-parser";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
-import { User } from "@shared/schema";
+import { type User as SchemaUser } from "@shared/schema";
 import {
   PORTFOLIO_DEMO_USERNAME,
   portfolioDemoProfile,
@@ -15,40 +15,17 @@ import {
 } from "./utils/portfolioDemo";
 
 // SECURITY: Helper function to strip password from User objects before sending to client
-function toPublicUser(user: User): Omit<User, 'password'> {
+function toPublicUser(user: SchemaUser): Omit<SchemaUser, 'password'> {
   const { password, ...publicUser } = user;
   return publicUser;
 }
 
 declare global {
   namespace Express {
-    // Define Express.User to be the same as our User type from schema
-    interface User {
-      id: number;
-      username: string;
-      password: string;
-      email: string | null;
-      firstName: string | null;
-      lastName: string | null;
-      age: number | null;
-      gender: string | null;
-      weight: number | null;
-      height: number | null;
-      race: string | null;
-      kidneyDiseaseType: string | null;
-      kidneyDiseaseStage: number | null;
-      diagnosisDate: Date | null;
-      otherHealthConditions: string[] | null;
-      primaryCareProvider: string | null;
-      nephrologist: string | null;
-      otherSpecialists: any | null;
-      insuranceProvider: string | null;
-      insurancePolicyNumber: string | null;
-      transplantCenter: string | null;
-      transplantCoordinator: string | null;
-      transplantCoordinatorPhone: string | null;
-      createdAt: Date | null;
-    }
+    // Express.User must match the actual database schema exactly (see shared/schema.ts),
+    // including which fields are nullable -- duplicating the shape by hand previously let
+    // it drift out of sync and broke type-checking wherever a real user record was used.
+    interface User extends SchemaUser {}
   }
 }
 
@@ -302,11 +279,13 @@ export function setupAuth(app: Express) {
       try {
         console.log(`Attempting login for username: ${username}`);
         const user = await storage.getUserByUsername(username);
-        if (!user) {
+        if (!user || !user.password) {
+          // No local user found, or the account only has a Replit Auth identity
+          // (Replit-only accounts have no password and can't use this login path).
           console.log(`User not found: ${username}`);
           return done(null, false, { message: "Invalid username or password" });
         }
-        
+
         const passwordMatch = await comparePasswords(password, user.password);
         console.log(`Password match result for ${username}: ${passwordMatch}`);
         
@@ -407,7 +386,7 @@ export function setupAuth(app: Express) {
     const { username, password } = req.body;
     console.log(`Login attempt for: ${username}`);
     
-    passport.authenticate("local", (err, user, info) => {
+    passport.authenticate("local", (err: Error | null, user: SchemaUser | false, info: { message?: string } | undefined) => {
       if (err) {
         console.error("Login error:", err);
         return next(err);

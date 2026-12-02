@@ -1,12 +1,14 @@
 import { createServer, Server } from "http";
 import type { Express } from "express";
+import { z } from "zod";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { setupAuth as setupReplitAuth, isAuthenticated as isReplitAuthenticated } from "./replitAuth";
 import { calculateKSLS, interpretKSLS } from "./utils/ksls-calculator";
-import { 
-  insertUserSchema, 
-  insertHealthMetricsSchema, 
+import {
+  type HealthMetrics,
+  insertUserSchema,
+  insertHealthMetricsSchema,
   insertEmotionalCheckInSchema, 
   insertAiChatSchema,
   insertMedicalDocumentSchema,
@@ -293,7 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // We want to save even with minimal data
       let user = null;
       try {
-        user = await storage.getUser(data.userId);
+        user = await storage.getUser(authenticatedUserId);
         if (!user) {
           console.warn(`⚠️ User with ID ${data.userId} not found, but continuing with minimal data`);
         } else {
@@ -345,7 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             height_cm: user.height || 170, // Default height if not available
             systolicBP: data.systolicBP,
             diastolicBP: data.diastolicBP || 80,
-            hydration_level: data.hydrationLevel || Math.round(data.hydration * 2), // Convert hydration in liters to scale 1-10
+            hydration_level: data.hydrationLevel || Math.round((data.hydration ?? 0) * 2), // Convert hydration in liters to scale 1-10
             stress: data.stressLevel,
             fatigue: data.fatigueLevel || 5, // Default if not available
             pain: data.painLevel,
@@ -356,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Updated condition to use a more reliable height check
           if (user.age && user.gender && user.weight && user.height !== null && user.height !== undefined) {
             // Get previous health metrics for trend analysis
-            let previousReadings = [];
+            let previousReadings: HealthMetrics[] = [];
             try {
               // Get up to 5 most recent readings
               previousReadings = await storage.getHealthMetrics(user.id, 5);
@@ -365,20 +367,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.warn("Failed to fetch previous health metrics for trend analysis:", err);
               // Non-critical error, continue without trend analysis
             }
-            
+
             // Use the enhanced GFR calculator with trend analysis
             const gfrResult = estimateGfrScore(
               user.age,
               normalizedGender,
               user.weight,
               user.height || 170, // Default height if not available
-              data.hydrationLevel || Math.round(data.hydration * 2), // Convert hydration from liters to scale
+              data.hydrationLevel || Math.round((data.hydration ?? 0) * 2), // Convert hydration from liters to scale
               data.systolicBP,
               data.diastolicBP || 80,
-              data.stressLevel,
+              data.stressLevel ?? 5,
               data.fatigueLevel || 5, // Default if not available
-              data.painLevel,
-              data.creatinineLevel, // May be undefined, which is fine
+              data.painLevel ?? 3,
+              data.creatinineLevel ?? undefined, // May be undefined, which is fine
               user.race, // Pass race for future enhancements
               previousReadings.length > 0 ? previousReadings : undefined // Pass previous readings for trend analysis
             );
@@ -748,7 +750,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get previous health metrics for trend analysis if userId is provided
-      let previousReadings = [];
+      let previousReadings: HealthMetrics[] = [];
       if (userId) {
         try {
           // Get up to 5 most recent readings
@@ -822,7 +824,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.createEmotionalCheckIn(data);
       res.status(201).json(result);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -833,7 +835,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const results = await storage.getEmotionalCheckIns(userId, limit);
       res.json(results);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -898,10 +900,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(result);
     } catch (error) {
       console.error("Error creating medication reminder:", error);
-      if (error.name === 'ZodError') {
-        res.status(400).json({ 
-          error: "Invalid medication reminder data", 
-          details: error.errors 
+      if (error instanceof z.ZodError) {
+        res.status(400).json({
+          error: "Invalid medication reminder data",
+          details: error.errors
         });
       } else {
         res.status(500).json({ error: handleError(error) });
@@ -1148,7 +1150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const result = await storage.createUser(data);
       res.status(201).json(result);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -1226,8 +1228,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (typeof updateData.otherHealthConditions === 'string') {
           updateData.otherHealthConditions = updateData.otherHealthConditions
             .split(',')
-            .map(s => s.trim())
-            .filter(s => s.length > 0);
+            .map((s: string) => s.trim())
+            .filter((s: string) => s.length > 0);
         } else {
           updateData.otherHealthConditions = [];
         }
@@ -1360,7 +1362,7 @@ TONE & FORMAT:
       const chats = await storage.getAiChats(userId, limit);
       res.json(chats);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -1535,7 +1537,7 @@ TONE & FORMAT:
       const progress = await storage.getUserTransplantProgress(userId);
       res.json(progress);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -1545,7 +1547,7 @@ TONE & FORMAT:
       const result = await storage.createUserTransplantProgress(data);
       res.status(201).json(result);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -1558,7 +1560,7 @@ TONE & FORMAT:
       }
       res.json(progress);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 
@@ -1612,7 +1614,7 @@ TONE & FORMAT:
         res.status(201).json(result);
       }
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
   
@@ -1751,7 +1753,7 @@ TONE & FORMAT:
       
       res.status(201).json(result);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
   
@@ -1898,7 +1900,7 @@ TONE & FORMAT:
       const results = await storage.getEducationResources(category);
       res.json(results);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
   
@@ -1908,7 +1910,7 @@ TONE & FORMAT:
       const result = await storage.createEducationResource(data);
       res.status(201).json(result);
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      res.status(400).json({ error: handleError(error) });
     }
   });
 

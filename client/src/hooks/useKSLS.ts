@@ -22,7 +22,7 @@ export interface KSLSInput {
 
 export interface Demographics {
   age?: number;
-  sex_assigned_at_birth?: 'male' | 'female' | 'intersex';
+  sex_assigned_at_birth?: 'female' | 'male' | 'other' | 'unknown';
   race_ethnicity?: string;
   ckd_stage?: number | null;
 }
@@ -56,7 +56,7 @@ export interface KSLSResponse {
   interpretation: KSLSInterpretation;
   data_source?: {
     metrics_date: string;
-    user_profile_updated: string;
+    user_created_at: string;
   };
 }
 

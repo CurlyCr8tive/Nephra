@@ -366,7 +366,7 @@ export function GFRPredictionCard() {
               onClick={generatePredictions} 
               variant="outline" 
               size="sm" 
-              disabled={isLoading}
+              disabled={isGeneratingPrediction}
               className="text-xs"
             >
               Generate Prediction
@@ -376,7 +376,7 @@ export function GFRPredictionCard() {
         <CardDescription>Advanced trend analysis with future predictions</CardDescription>
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {isGeneratingPrediction ? (
           <div className="flex justify-center items-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
           </div>

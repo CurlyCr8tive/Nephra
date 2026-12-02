@@ -7,6 +7,7 @@ import { Router, Request, Response } from "express";
 import { storage } from "./storage";
 import * as journalService from "./journal-service";
 import * as supabaseService from "./supabase-service";
+import type { SupabaseJournalEntry } from "@shared/schema";
 import { analyzeJournalEntryWithNLP } from "./nlp-service";
 import OpenAI from "openai";
 import fetch from "node-fetch";
@@ -30,7 +31,7 @@ router.post("/process", async (req: Request, res: Response) => {
     }
     
     // Get past entries from Supabase if available for enhanced context
-    let pastEntries = [];
+    let pastEntries: SupabaseJournalEntry[] = [];
     let contextEnriched = false;
     try {
       if (typeof supabaseService.checkSupabaseConnection === 'function') {
@@ -112,7 +113,7 @@ router.post("/process", async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error processing journal entry:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
   }
 });
 
@@ -134,7 +135,7 @@ router.post("/analyze-nlp", async (req: Request, res: Response) => {
     res.json(analysis);
   } catch (error) {
     console.error("Error analyzing journal with NLP:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
   }
 });
 
@@ -174,10 +175,10 @@ router.post("/analyze-gemini", async (req: Request, res: Response) => {
             pastEntriesContext = "Recent journal entries for context:\n\n";
             
             for (const entry of pastEntries) {
-              const date = new Date(entry.timestamp || entry.created_at).toLocaleDateString();
-              pastEntriesContext += `Entry (${date}): ${entry.user_input || entry.content}\n`;
-              if (entry.emotional_score) {
-                pastEntriesContext += `Emotional score: ${entry.emotional_score}/10\n`;
+              const date = new Date(entry.created_at).toLocaleDateString();
+              pastEntriesContext += `Entry (${date}): ${entry.content}\n`;
+              if (entry.sentiment) {
+                pastEntriesContext += `Sentiment: ${entry.sentiment}\n`;
               }
               if (entry.tags && entry.tags.length > 0) {
                 pastEntriesContext += `Tags: ${entry.tags.join(", ")}\n`;
@@ -300,7 +301,7 @@ router.post("/analyze-gemini", async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error analyzing journal with Gemini:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
   }
 });
 
@@ -391,7 +392,7 @@ router.post("/analyze-perplexity", async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error analyzing journal with Perplexity:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
   }
 });
 
@@ -432,7 +433,7 @@ router.post("/save", async (req: Request, res: Response) => {
     });
   } catch (error) {
     console.error("Error saving journal entry:", error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
   }
 });
 

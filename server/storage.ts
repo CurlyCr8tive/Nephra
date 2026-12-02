@@ -1,9 +1,3 @@
-// Update health log by ID
-export async function updateHealthMetrics(logId, data) {
-  return db.update(healthMetrics)
-    .set(data)
-    .where(eq(healthMetrics.id, logId));
-}
 import {
   users, type User, type InsertUser,
   healthMetrics, type HealthMetrics, type InsertHealthMetrics,
@@ -20,7 +14,9 @@ import {
 } from "@shared/schema";
 
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import { db } from "./db";
+import { eq, and, desc, between } from "drizzle-orm";
+import connectPg from "connect-pg-simple";
 
 // Define types for Replit Auth
 export type UpsertReplitUser = {
@@ -102,560 +98,6 @@ export interface IStorage {
   sessionStore: session.Store;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private healthMetrics: Map<number, HealthMetrics>;
-  private emotionalCheckIns: Map<number, EmotionalCheckIn>;
-  private aiChats: Map<number, AiChat>;
-  private transplantSteps: Map<number, TransplantStep>;
-  private userTransplantProgress: Map<number, UserTransplantProgress>;
-  private journalEntries: Map<number, JournalEntry>;
-  private medicalDocuments: Map<number, MedicalDocument>;
-  private educationResources: Map<number, EducationResource>;
-  private healthAlerts: Map<number, HealthAlert>;
-  private medicationReminders: Map<number, MedicationReminder>;
-  private medicalAppointments: Map<number, MedicalAppointment>;
-
-  private userId: number;
-  private healthMetricsId: number;
-  private emotionalCheckInId: number;
-  private aiChatId: number;
-  private transplantStepId: number;
-  private userTransplantProgressId: number;
-  private journalEntryId: number;
-  private medicalDocumentId: number;
-  private educationResourceId: number;
-  private healthAlertId: number;
-  private medicationReminderId: number;
-  private medicalAppointmentId: number;
-  
-  // Session store for express-session
-  public sessionStore: session.Store;
-
-  constructor() {
-    // Initialize collections
-    this.users = new Map();
-    this.healthMetrics = new Map();
-    this.emotionalCheckIns = new Map();
-    this.aiChats = new Map();
-    this.transplantSteps = new Map();
-    this.userTransplantProgress = new Map();
-    this.journalEntries = new Map();
-    this.medicalDocuments = new Map();
-    this.educationResources = new Map();
-    this.healthAlerts = new Map();
-    this.medicationReminders = new Map();
-    this.medicalAppointments = new Map();
-
-    // Initialize IDs
-    this.userId = 1;
-    this.healthMetricsId = 1;
-    this.emotionalCheckInId = 1;
-    this.aiChatId = 1;
-    this.transplantStepId = 1;
-    this.userTransplantProgressId = 1;
-    this.journalEntryId = 1;
-    this.medicalDocumentId = 1;
-    this.educationResourceId = 1;
-    this.healthAlertId = 1;
-    this.medicationReminderId = 1;
-    this.medicalAppointmentId = 1;
-    
-    // Initialize session store
-    const MemoryStore = createMemoryStore(session);
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // prune expired entries every 24h
-    });
-
-    // Initialize with some transplant steps
-    this.initializeTransplantSteps();
-    
-    // Initialize a demo user with profile information
-    this.initializeDemoUser();
-  }
-
-  // Initialize common transplant steps
-  private initializeTransplantSteps() {
-    const steps = [
-      { title: "Initial Evaluation", description: "Complete medical history, physical examination, and lab tests.", orderIndex: 1 },
-      { title: "Transplant Center Selection", description: "Research and choose transplant centers to apply to.", orderIndex: 2 },
-      { title: "Waitlist Placement", description: "Get placed on the national transplant waiting list.", orderIndex: 3 },
-      { title: "Living Donor Evaluation", description: "Identify and evaluate potential living donors.", orderIndex: 4 },
-      { title: "Pre-Transplant Preparation", description: "Complete final tests and preparations before surgery.", orderIndex: 5 },
-      { title: "Transplant Surgery", description: "Undergo kidney transplant surgery.", orderIndex: 6 },
-      { title: "Post-Transplant Care", description: "Follow post-surgery care plan and medication regimen.", orderIndex: 7 },
-      { title: "Long-term Follow-up", description: "Regular check-ups and ongoing care to maintain kidney health.", orderIndex: 8 },
-    ];
-
-    steps.forEach((step) => {
-      const id = this.transplantStepId++;
-      this.transplantSteps.set(id, { ...step, id });
-    });
-  }
-  
-  // Replit Auth methods (MemStorage implementation)
-  async upsertReplitUser(userData: UpsertReplitUser): Promise<User> {
-    // Check if user already exists
-    const existingUser = await this.getUserByReplitId(userData.replitUserId);
-    
-    if (existingUser) {
-      // Update existing user
-      const updatedUser: User = {
-        ...existingUser,
-        email: userData.email,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        profileImageUrl: userData.profileImageUrl,
-      };
-      this.users.set(existingUser.id, updatedUser);
-      return updatedUser;
-    } else {
-      // Create new user
-      const id = this.userId++;
-      const newUser: User = {
-        id,
-        username: null, // Replit Auth users don't have usernames
-        password: null, // Replit Auth users don't have passwords
-        email: userData.email,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        replitUserId: userData.replitUserId,
-        profileImageUrl: userData.profileImageUrl,
-        authProvider: "replit",
-        age: null,
-        gender: null,
-        weight: null,
-        height: null,
-        race: null,
-        kidneyDiseaseType: null,
-        kidneyDiseaseStage: null,
-        diagnosisDate: null,
-        otherHealthConditions: [],
-        primaryCareProvider: null,
-        nephrologist: null,
-        otherSpecialists: null,
-        insuranceProvider: null,
-        insurancePolicyNumber: null,
-        transplantCenter: null,
-        transplantCoordinator: null,
-        transplantCoordinatorPhone: null,
-        preferredUnitSystem: null,
-        createdAt: new Date(),
-      };
-      this.users.set(id, newUser);
-      return newUser;
-    }
-  }
-
-  async getUserByReplitId(replitUserId: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.replitUserId === replitUserId,
-    );
-  }
-
-  // Initialize demo user with profile information
-  private initializeDemoUser() {
-    // The password "password123" was hashed with the same algorithm used in auth.ts
-    // This ensures demo users can log in right away for testing
-    const demoUser: User = {
-      id: this.userId++,
-      username: "demouser",
-      password: "bb67a0593d5da4a97c3826d02a66e8a4e8d5d2d4fc61864b5666a681250983f23ffac33ae75ffd6111a65fc4d36880cb5e0cd8140547f45295aad5adc5d5b26.6b2e27c91ad33936",
-      firstName: "Alex",
-      lastName: "Johnson",
-      email: "alex.johnson@example.com",
-      age: 42,
-      gender: "Male",
-      weight: 175,
-      race: "White",
-      kidneyDiseaseType: "IgA Nephropathy",
-      kidneyDiseaseStage: 3,
-      diagnosisDate: new Date("2022-03-15"),
-      otherHealthConditions: [],
-      primaryCareProvider: "Dr. Sarah Williams",
-      nephrologist: "Dr. Michael Chen",
-      otherSpecialists: [],
-      insuranceProvider: "Blue Cross Blue Shield",
-      insurancePolicyNumber: "BCBS12345678",
-      transplantCenter: "University Medical Center",
-      transplantCoordinator: "Jessica Adams, RN",
-      transplantCoordinatorPhone: "(555) 123-4567",
-      createdAt: new Date()
-    };
-    
-    this.users.set(demoUser.id, demoUser);
-  }
-
-  // User methods
-  async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.userId++;
-    
-    // Create user with default values for null fields
-    const user: User = {
-      id,
-      username: insertUser.username,
-      password: insertUser.password,
-      email: insertUser.email || null,
-      firstName: insertUser.firstName || null,
-      lastName: insertUser.lastName || null,
-      age: insertUser.age || null,
-      gender: insertUser.gender || null,
-      weight: insertUser.weight || null,
-      race: insertUser.race || null,
-      kidneyDiseaseType: insertUser.kidneyDiseaseType || null,
-      kidneyDiseaseStage: insertUser.kidneyDiseaseStage || null,
-      diagnosisDate: insertUser.diagnosisDate || null,
-      otherHealthConditions: insertUser.otherHealthConditions || [],
-      primaryCareProvider: insertUser.primaryCareProvider || null,
-      nephrologist: insertUser.nephrologist || null,
-      otherSpecialists: insertUser.otherSpecialists || null,
-      insuranceProvider: insertUser.insuranceProvider || null,
-      insurancePolicyNumber: insertUser.insurancePolicyNumber || null,
-      transplantCenter: insertUser.transplantCenter || null,
-      transplantCoordinator: insertUser.transplantCoordinator || null,
-      transplantCoordinatorPhone: insertUser.transplantCoordinatorPhone || null,
-      createdAt: new Date()
-    };
-    
-    this.users.set(id, user);
-    return user;
-  }
-
-  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
-    const user = this.users.get(id);
-    if (!user) return undefined;
-
-    // Process the update data to ensure fields have proper format
-    const sanitizedData: Partial<User> = { ...userData };
-    
-    // Handle special field transformations
-    
-    // Make sure dates are Date objects
-    if (sanitizedData.diagnosisDate && !(sanitizedData.diagnosisDate instanceof Date)) {
-      try {
-        sanitizedData.diagnosisDate = new Date(sanitizedData.diagnosisDate);
-      } catch (e) {
-        console.error("Invalid date format for diagnosisDate:", sanitizedData.diagnosisDate);
-        sanitizedData.diagnosisDate = null;
-      }
-    }
-    
-    // Ensure arrays are handled properly
-    if (sanitizedData.otherHealthConditions !== undefined && 
-        !Array.isArray(sanitizedData.otherHealthConditions)) {
-      sanitizedData.otherHealthConditions = [];
-    }
-    
-    // Handle specialists array properly
-    if (sanitizedData.otherSpecialists !== undefined && 
-        !Array.isArray(sanitizedData.otherSpecialists)) {
-      sanitizedData.otherSpecialists = [];
-    }
-
-    console.log("Sanitized update data:", sanitizedData);
-    
-    // Special handling for gender to ensure it's never lost
-    // This explicitly preserves the gender even if it would be overwritten as null/undefined
-    if (sanitizedData.gender === null || sanitizedData.gender === undefined) {
-      sanitizedData.gender = user.gender;
-    }
-    
-    // If gender is provided but empty, keep the existing value
-    if (sanitizedData.gender === '') {
-      sanitizedData.gender = user.gender;
-    }
-    
-    // Log the gender state for debugging
-    console.log("Gender update state:", {
-      originalGender: user.gender,
-      updatedGender: sanitizedData.gender,
-      genderInUpdateData: userData.gender
-    });
-    
-    // Create updated user with proper defaults for null values
-    const updatedUser = { 
-      ...user,
-      ...sanitizedData,
-      // Ensure these fields never become undefined
-      gender: sanitizedData.gender || user.gender, // Extra protection for gender
-      otherHealthConditions: sanitizedData.otherHealthConditions !== undefined
-        ? sanitizedData.otherHealthConditions 
-        : (user.otherHealthConditions || []),
-      otherSpecialists: sanitizedData.otherSpecialists !== undefined
-        ? sanitizedData.otherSpecialists
-        : (user.otherSpecialists || [])
-    };
-    
-    console.log("Final updated user:", updatedUser);
-    this.users.set(id, updatedUser);
-    return updatedUser;
-  }
-
-  // Health metrics methods
-  async getHealthMetrics(userId: number, limit?: number): Promise<HealthMetrics[]> {
-    const metrics = Array.from(this.healthMetrics.values())
-      .filter(m => m.userId === userId)
-      .sort((a, b) => {
-        const dateA = a.date ? a.date.getTime() : 0;
-        const dateB = b.date ? b.date.getTime() : 0;
-        return dateB - dateA;
-      });
-
-    return limit ? metrics.slice(0, limit) : metrics;
-  }
-
-  async getHealthMetricsByDate(userId: number, startDate: Date, endDate: Date): Promise<HealthMetrics[]> {
-    return Array.from(this.healthMetrics.values())
-      .filter(m => m.userId === userId && 
-               (m.date ? m.date >= startDate : false) && 
-               (m.date ? m.date <= endDate : false))
-      .sort((a, b) => {
-        const dateA = a.date ? a.date.getTime() : 0;
-        const dateB = b.date ? b.date.getTime() : 0;
-        return dateA - dateB;
-      });
-  }
-
-  async createHealthMetrics(metrics: InsertHealthMetrics): Promise<HealthMetrics> {
-    const id = this.healthMetricsId++;
-    const healthMetric: HealthMetrics = { ...metrics, id };
-    this.healthMetrics.set(id, healthMetric);
-    console.log(`Created health metrics with ID ${id} for user ${metrics.userId}`);
-    return healthMetric;
-  }
-  
-  async getHealthMetricsForUser(userId: number, limit?: number): Promise<HealthMetrics[]> {
-    console.log(`Getting health metrics for user ${userId} with limit ${limit || 'unlimited'}`);
-    // This is functionally the same as getHealthMetrics, but added for consistency 
-    // with the health-log-router expected interface
-    return this.getHealthMetrics(userId, limit);
-  }
-  
-  async saveHealthMetrics(metrics: InsertHealthMetrics): Promise<HealthMetrics> {
-    console.log(`Saving health metrics for user ${metrics.userId}`);
-    // This is functionally the same as createHealthMetrics, but added for consistency
-    // with the health-log-router expected interface
-    const id = this.healthMetricsId++;
-    const healthMetric: HealthMetrics = { ...metrics, id };
-    this.healthMetrics.set(id, healthMetric);
-    console.log(`Saved health metrics with ID ${id}`);
-    return healthMetric;
-  }
-
-  // Emotional check-in methods
-  async getEmotionalCheckIns(userId: number, limit?: number): Promise<EmotionalCheckIn[]> {
-    const checkIns = Array.from(this.emotionalCheckIns.values())
-      .filter(e => e.userId === userId)
-      .sort((a, b) => {
-        const dateA = a.date ? a.date.getTime() : 0;
-        const dateB = b.date ? b.date.getTime() : 0;
-        return dateB - dateA;
-      });
-
-    return limit ? checkIns.slice(0, limit) : checkIns;
-  }
-
-  async createEmotionalCheckIn(checkIn: InsertEmotionalCheckIn): Promise<EmotionalCheckIn> {
-    const id = this.emotionalCheckInId++;
-    const emotionalCheckIn: EmotionalCheckIn = { ...checkIn, id };
-    this.emotionalCheckIns.set(id, emotionalCheckIn);
-    return emotionalCheckIn;
-  }
-
-  // AI chat methods
-  async getAiChats(userId: number, limit?: number): Promise<AiChat[]> {
-    const chats = Array.from(this.aiChats.values())
-      .filter(c => c.userId === userId)
-      .sort((a, b) => {
-        const timestampA = a.timestamp ? a.timestamp.getTime() : 0;
-        const timestampB = b.timestamp ? b.timestamp.getTime() : 0;
-        return timestampB - timestampA;
-      });
-
-    return limit ? chats.slice(0, limit) : chats;
-  }
-
-  async createAiChat(chat: InsertAiChat): Promise<AiChat> {
-    const id = this.aiChatId++;
-    const aiChat: AiChat = { ...chat, id };
-    this.aiChats.set(id, aiChat);
-    return aiChat;
-  }
-
-  // Transplant roadmap methods
-  async getTransplantSteps(): Promise<TransplantStep[]> {
-    return Array.from(this.transplantSteps.values())
-      .sort((a, b) => {
-        const orderA = a.orderIndex || 0;
-        const orderB = b.orderIndex || 0;
-        return orderA - orderB;
-      });
-  }
-
-  async createTransplantStep(step: InsertTransplantStep): Promise<TransplantStep> {
-    const id = this.transplantStepId++;
-    const transplantStep: TransplantStep = { ...step, id };
-    this.transplantSteps.set(id, transplantStep);
-    return transplantStep;
-  }
-
-  async getUserTransplantProgress(userId: number): Promise<UserTransplantProgress[]> {
-    return Array.from(this.userTransplantProgress.values())
-      .filter(p => p.userId === userId);
-  }
-
-  async updateUserTransplantProgress(id: number, progressData: Partial<InsertUserTransplantProgress>): Promise<UserTransplantProgress | undefined> {
-    const progress = this.userTransplantProgress.get(id);
-    if (!progress) return undefined;
-
-    const updatedProgress = { ...progress, ...progressData };
-    this.userTransplantProgress.set(id, updatedProgress);
-    return updatedProgress;
-  }
-
-  async createUserTransplantProgress(progress: InsertUserTransplantProgress): Promise<UserTransplantProgress> {
-    const id = this.userTransplantProgressId++;
-    const userProgress: UserTransplantProgress = { ...progress, id };
-    this.userTransplantProgress.set(id, userProgress);
-    return userProgress;
-  }
-  
-  // Journal entries methods
-  async getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]> {
-    const entries = Array.from(this.journalEntries.values())
-      .filter(e => e.userId === userId)
-      .sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
-    
-    return limit ? entries.slice(0, limit) : entries;
-  }
-  
-  async createJournalEntry(entry: InsertJournalEntry): Promise<JournalEntry> {
-    const id = this.journalEntryId++;
-    const journalEntry: JournalEntry = { ...entry, id };
-    this.journalEntries.set(id, journalEntry);
-    return journalEntry;
-  }
-  
-  async updateJournalEntry(id: number, entryData: Partial<InsertJournalEntry>): Promise<JournalEntry | undefined> {
-    const entry = this.journalEntries.get(id);
-    if (!entry) return undefined;
-    
-    const updatedEntry = { ...entry, ...entryData };
-    this.journalEntries.set(id, updatedEntry);
-    return updatedEntry;
-  }
-  
-  // Medical documents methods
-  async getMedicalDocuments(userId: number, documentType?: string): Promise<MedicalDocument[]> {
-    let documents = Array.from(this.medicalDocuments.values())
-      .filter(d => d.userId === userId);
-    
-    if (documentType) {
-      documents = documents.filter(d => d.documentType === documentType);
-    }
-    
-    return documents.sort((a, b) => (b.uploadDate?.getTime() || 0) - (a.uploadDate?.getTime() || 0));
-  }
-  
-  async createMedicalDocument(document: InsertMedicalDocument): Promise<MedicalDocument> {
-    const id = this.medicalDocumentId++;
-    const medicalDocument: MedicalDocument = { ...document, id };
-    this.medicalDocuments.set(id, medicalDocument);
-    return medicalDocument;
-  }
-  
-  async updateMedicalDocument(id: number, documentData: Partial<InsertMedicalDocument>): Promise<MedicalDocument | undefined> {
-    const document = this.medicalDocuments.get(id);
-    if (!document) return undefined;
-    
-    const updatedDocument = { ...document, ...documentData };
-    this.medicalDocuments.set(id, updatedDocument);
-    return updatedDocument;
-  }
-  
-  // Education resources methods
-  async getEducationResources(category?: string): Promise<EducationResource[]> {
-    let resources = Array.from(this.educationResources.values());
-    
-    if (category) {
-      resources = resources.filter(r => r.category === category);
-    }
-    
-    return resources.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-  }
-  
-  async createEducationResource(resource: InsertEducationResource): Promise<EducationResource> {
-    const id = this.educationResourceId++;
-    const educationResource: EducationResource = { ...resource, id };
-    this.educationResources.set(id, educationResource);
-    return educationResource;
-  }
-
-  // Health alert methods
-  async getHealthAlerts(userId: number): Promise<HealthAlert[]> {
-    const alerts = Array.from(this.healthAlerts.values())
-      .filter(alert => alert.userId === userId)
-      .sort((a, b) => {
-        const timestampA = a.timestamp ? a.timestamp.getTime() : 0;
-        const timestampB = b.timestamp ? b.timestamp.getTime() : 0;
-        return timestampB - timestampA; // Most recent first
-      });
-    
-    return alerts;
-  }
-  
-  async getHealthAlert(id: number): Promise<HealthAlert | undefined> {
-    return this.healthAlerts.get(id);
-  }
-  
-  async createHealthAlert(alert: InsertHealthAlert): Promise<HealthAlert> {
-    const id = this.healthAlertId++;
-    
-    // Set default values for optional fields
-    const newAlert: HealthAlert = {
-      ...alert,
-      id,
-      timestamp: alert.timestamp || new Date(),
-      isAcknowledged: alert.isAcknowledged !== undefined ? alert.isAcknowledged : false,
-      acknowledgedAt: alert.isAcknowledged ? new Date() : null
-    };
-    
-    this.healthAlerts.set(id, newAlert);
-    console.log(`Created health alert with ID ${id} for user ${alert.userId}`);
-    return newAlert;
-  }
-  
-  async acknowledgeHealthAlert(id: number): Promise<HealthAlert | undefined> {
-    const alert = this.healthAlerts.get(id);
-    if (!alert) return undefined;
-    
-    const updatedAlert: HealthAlert = {
-      ...alert,
-      isAcknowledged: true,
-      acknowledgedAt: new Date()
-    };
-    
-    this.healthAlerts.set(id, updatedAlert);
-    console.log(`Acknowledged health alert with ID ${id}`);
-    return updatedAlert;
-  }
-}
-
-// Create a PostgreSQL-backed storage implementation
-import { db } from "./db";
-import { eq, and, desc, between } from "drizzle-orm";
-import connectPg from "connect-pg-simple";
-
 class DatabaseStorage implements IStorage {
   // Session store for express-session
   public sessionStore: session.Store;
@@ -667,13 +109,11 @@ class DatabaseStorage implements IStorage {
       conObject: { connectionString: process.env.DATABASE_URL },
       createTableIfMissing: true 
     });
-    
-    // Set up the database with initial data
-    this.initializeDatabase();
   }
 
-  // Initialize database with required data
-  private async initializeDatabase() {
+  // Seed required data. Called from server/index.ts after runMigrations()
+  // so the tables exist before we query them.
+  async initializeDatabase() {
     try {
       // Check if transplant steps already exist
       const existingSteps = await db.select().from(transplantSteps);
@@ -763,16 +203,12 @@ class DatabaseStorage implements IStorage {
 
   // Health metrics methods
   async getHealthMetrics(userId: number, limit?: number): Promise<HealthMetrics[]> {
-    let query = db.select()
+    const baseQuery = db.select()
       .from(healthMetrics)
       .where(eq(healthMetrics.userId, userId))
       .orderBy(desc(healthMetrics.date));
-    
-    if (limit) {
-      query = query.limit(limit);
-    }
-    
-    return await query;
+
+    return limit ? await baseQuery.limit(limit) : await baseQuery;
   }
 
   async getHealthMetricsByDate(userId: number, startDate: Date, endDate: Date): Promise<HealthMetrics[]> {
@@ -802,16 +238,12 @@ class DatabaseStorage implements IStorage {
 
   // Emotional check-in methods
   async getEmotionalCheckIns(userId: number, limit?: number): Promise<EmotionalCheckIn[]> {
-    let query = db.select()
+    const baseQuery = db.select()
       .from(emotionalCheckIns)
       .where(eq(emotionalCheckIns.userId, userId))
       .orderBy(desc(emotionalCheckIns.date));
-    
-    if (limit) {
-      query = query.limit(limit);
-    }
-    
-    return await query;
+
+    return limit ? await baseQuery.limit(limit) : await baseQuery;
   }
 
   async createEmotionalCheckIn(checkIn: InsertEmotionalCheckIn): Promise<EmotionalCheckIn> {
@@ -821,16 +253,12 @@ class DatabaseStorage implements IStorage {
 
   // AI chat methods
   async getAiChats(userId: number, limit?: number): Promise<AiChat[]> {
-    let query = db.select()
+    const baseQuery = db.select()
       .from(aiChats)
       .where(eq(aiChats.userId, userId))
       .orderBy(desc(aiChats.timestamp));
-    
-    if (limit) {
-      query = query.limit(limit);
-    }
-    
-    return await query;
+
+    return limit ? await baseQuery.limit(limit) : await baseQuery;
   }
 
   async createAiChat(chat: InsertAiChat): Promise<AiChat> {
@@ -870,16 +298,12 @@ class DatabaseStorage implements IStorage {
 
   // Journal entries methods
   async getJournalEntries(userId: number, limit?: number): Promise<JournalEntry[]> {
-    let query = db.select()
+    const baseQuery = db.select()
       .from(journalEntries)
       .where(eq(journalEntries.userId, userId))
       .orderBy(desc(journalEntries.date));
-    
-    if (limit) {
-      query = query.limit(limit);
-    }
-    
-    return await query;
+
+    return limit ? await baseQuery.limit(limit) : await baseQuery;
   }
 
   async createJournalEntry(entry: InsertJournalEntry): Promise<JournalEntry> {
@@ -898,15 +322,14 @@ class DatabaseStorage implements IStorage {
 
   // Medical documents methods
   async getMedicalDocuments(userId: number, documentType?: string): Promise<MedicalDocument[]> {
-    let query = db.select()
+    const condition = documentType
+      ? and(eq(medicalDocuments.userId, userId), eq(medicalDocuments.documentType, documentType))
+      : eq(medicalDocuments.userId, userId);
+
+    return await db.select()
       .from(medicalDocuments)
-      .where(eq(medicalDocuments.userId, userId));
-    
-    if (documentType) {
-      query = query.where(eq(medicalDocuments.documentType, documentType));
-    }
-    
-    return await query.orderBy(desc(medicalDocuments.uploadDate));
+      .where(condition)
+      .orderBy(desc(medicalDocuments.uploadDate));
   }
 
   async createMedicalDocument(document: InsertMedicalDocument): Promise<MedicalDocument> {
@@ -925,12 +348,10 @@ class DatabaseStorage implements IStorage {
 
   // Education resources methods
   async getEducationResources(category?: string): Promise<EducationResource[]> {
-    let query = db.select().from(educationResources);
-    
-    if (category) {
-      query = query.where(eq(educationResources.category, category));
-    }
-    
+    const query = category
+      ? db.select().from(educationResources).where(eq(educationResources.category, category))
+      : db.select().from(educationResources);
+
     return await query.orderBy(educationResources.sortOrder);
   }
 
@@ -1025,7 +446,7 @@ class DatabaseStorage implements IStorage {
       .where(eq(medicationReminders.id, id));
     
     console.log(`Deleted medication reminder with ID ${id}`);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   // Medical appointments methods
@@ -1074,9 +495,54 @@ class DatabaseStorage implements IStorage {
       .where(eq(medicalAppointments.id, id));
     
     console.log(`Deleted medical appointment with ID ${id}`);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  // Replit Auth methods
+  async upsertReplitUser(userData: UpsertReplitUser): Promise<User> {
+    const existingUser = await this.getUserByReplitId(userData.replitUserId);
+
+    if (existingUser) {
+      const [user] = await db
+        .update(users)
+        .set({
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
+          authProvider: "replit",
+        })
+        .where(eq(users.replitUserId, userData.replitUserId))
+        .returning();
+      return user;
+    }
+
+    const [user] = await db
+      .insert(users)
+      .values({
+        replitUserId: userData.replitUserId,
+        email: userData.email,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+        authProvider: "replit",
+      })
+      .returning();
+    return user;
+  }
+
+  async getUserByReplitId(replitUserId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.replitUserId, replitUserId));
+    return user;
   }
 }
 
 // Use the database storage implementation instead of in-memory storage
 export const storage = new DatabaseStorage();
+
+// Update a health log entry by ID (used by routes.ts for partial updates)
+export async function updateHealthMetrics(logId: number, data: Partial<InsertHealthMetrics>) {
+  return db.update(healthMetrics)
+    .set(data)
+    .where(eq(healthMetrics.id, logId));
+}

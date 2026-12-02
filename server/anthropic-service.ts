@@ -74,7 +74,8 @@ export async function analyzeHealthMetrics(
     });
 
     // Parse the JSON response
-    const resultText = response.content[0].text;
+    const firstBlock = response.content[0];
+    const resultText = firstBlock.type === 'text' ? firstBlock.text : '';
     return JSON.parse(resultText);
   } catch (error) {
     console.error("Error analyzing health metrics with Anthropic:", error);
@@ -126,7 +127,8 @@ export async function analyzeJournalSentiment(content: string): Promise<{
     });
 
     // Parse the JSON response
-    const resultText = response.content[0].text;
+    const firstBlock = response.content[0];
+    const resultText = firstBlock.type === 'text' ? firstBlock.text : '';
     return JSON.parse(resultText);
   } catch (error) {
     console.error("Error analyzing journal sentiment with Anthropic:", error);
@@ -198,7 +200,8 @@ export async function validateMedicalDocument(
     });
 
     // Parse the JSON response
-    const resultText = response.content[0].text;
+    const firstBlock = response.content[0];
+    const resultText = firstBlock.type === 'text' ? firstBlock.text : '';
     return JSON.parse(resultText);
   } catch (error) {
     console.error("Error validating medical document with Anthropic:", error);

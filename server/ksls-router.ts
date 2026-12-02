@@ -32,7 +32,7 @@ const kslsInputSchema = z.object({
 
 const demographicsSchema = z.object({
   age: z.number().min(0).max(150).optional(),
-  sex_assigned_at_birth: z.enum(["male", "female", "intersex"]).optional(),
+  sex_assigned_at_birth: z.enum(["female", "male", "other", "unknown"]).optional(),
   race_ethnicity: z.string().optional(),
   ckd_stage: z.number().min(1).max(5).nullable().optional(),
 }).optional();
@@ -62,7 +62,7 @@ const calculateKslsRequestSchema = z.object({
  *   },
  *   "demographics": {
  *     "age": number (optional),
- *     "sex_assigned_at_birth": "male" | "female" | "intersex" (optional),
+ *     "sex_assigned_at_birth": "female" | "male" | "other" | "unknown" (optional),
  *     "race_ethnicity": string (optional),
  *     "ckd_stage": number (optional)
  *   }
@@ -129,7 +129,7 @@ router.post("/calculate", async (req: Request, res: Response) => {
  *   "interpretation": KSLSInterpretation,
  *   "data_source": {
  *     "metrics_date": string,
- *     "user_profile_updated": string
+ *     "user_created_at": string
  *   }
  * }
  */
@@ -220,7 +220,7 @@ router.post("/calculate-from-metrics/:userId", async (req: Request, res: Respons
     // Build demographics
     const demographics: Demographics | undefined = {
       age: user.age ?? undefined,
-      sex_assigned_at_birth: user.gender as "male" | "female" | "intersex" | undefined,
+      sex_assigned_at_birth: user.gender as "female" | "male" | "other" | "unknown" | undefined,
       race_ethnicity: user.race ?? undefined,
       ckd_stage: user.kidneyDiseaseStage ?? undefined,
     };
@@ -240,7 +240,8 @@ router.post("/calculate-from-metrics/:userId", async (req: Request, res: Respons
       interpretation,
       data_source: {
         metrics_date: latestMetrics.date,
-        user_profile_updated: user.updatedAt || "unknown",
+        // The users table doesn't track an update timestamp, only account creation.
+        user_created_at: user.createdAt || "unknown",
       }
     });
   } catch (error) {

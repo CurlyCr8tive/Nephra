@@ -127,10 +127,7 @@ export function AppointmentScheduler({ className }: AppointmentSchedulerProps) {
         appointmentDate: data.appointmentDate.toISOString(),
       };
       
-      return apiRequest("/api/medical-appointments", {
-        method: "POST",
-        body: JSON.stringify(appointmentData),
-      });
+      return apiRequest("POST", "/api/medical-appointments", appointmentData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medical-appointments"] });
@@ -158,10 +155,7 @@ export function AppointmentScheduler({ className }: AppointmentSchedulerProps) {
         ...(data.appointmentDate && { appointmentDate: data.appointmentDate.toISOString() }),
       };
       
-      return apiRequest(`/api/medical-appointments/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify(appointmentData),
-      });
+      return apiRequest("PATCH", `/api/medical-appointments/${id}`, appointmentData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medical-appointments"] });
@@ -185,9 +179,7 @@ export function AppointmentScheduler({ className }: AppointmentSchedulerProps) {
   // Delete appointment mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      return apiRequest(`/api/medical-appointments/${id}`, {
-        method: "DELETE",
-      });
+      return apiRequest("DELETE", `/api/medical-appointments/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medical-appointments"] });
@@ -208,10 +200,7 @@ export function AppointmentScheduler({ className }: AppointmentSchedulerProps) {
   // Mark appointment as completed mutation
   const completeMutation = useMutation({
     mutationFn: async ({ id, isCompleted }: { id: number, isCompleted: boolean }) => {
-      return apiRequest(`/api/medical-appointments/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ isCompleted }),
-      });
+      return apiRequest("PATCH", `/api/medical-appointments/${id}`, { isCompleted });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/medical-appointments"] });

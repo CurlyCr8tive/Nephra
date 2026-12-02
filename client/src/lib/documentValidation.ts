@@ -89,7 +89,7 @@ Test results/metadata: ${JSON.stringify(documentData.metadata, null, 2)}`,
     });
 
     // Parse the response as JSON
-    const validationData = JSON.parse(response.choices[0].message.content) as ValidationResult;
+    const validationData = JSON.parse(response.choices[0].message.content ?? "{}") as ValidationResult;
     
     return {
       isValid: validationData.isValid,
@@ -191,7 +191,7 @@ Estimated GFR: ${healthData.estimatedGFR || "N/A"} ml/min`,
     });
 
     // Parse the response as JSON
-    const validationData = JSON.parse(response.choices[0].message.content) as ValidationResult;
+    const validationData = JSON.parse(response.choices[0].message.content ?? "{}") as ValidationResult;
     
     return {
       isValid: validationData.isValid,

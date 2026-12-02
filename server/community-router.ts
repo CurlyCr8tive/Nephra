@@ -135,7 +135,7 @@ router.post("/topics", ensureAuthenticated, async (req, res) => {
     // Add user ID from session
     const topicData = {
       ...validatedData,
-      userId: req.user.id
+      userId: req.user!.id
     };
     
     // Create topic
@@ -160,7 +160,7 @@ router.post("/topics/:topicId/replies", ensureAuthenticated, async (req, res) =>
     // Add user ID from session and topic ID from params
     const replyData = {
       ...validatedData,
-      userId: req.user.id,
+      userId: req.user!.id,
       topicId: parseInt(topicId)
     };
     
@@ -193,7 +193,7 @@ router.post("/replies/:replyId/react", ensureAuthenticated, async (req, res) => 
       .where(
         and(
           eq(forumReactions.replyId, parseInt(replyId)),
-          eq(forumReactions.userId, req.user.id)
+          eq(forumReactions.userId, req.user!.id)
         )
       );
     
@@ -205,7 +205,7 @@ router.post("/replies/:replyId/react", ensureAuthenticated, async (req, res) => 
     const [reaction] = await db.insert(forumReactions)
       .values({
         replyId: parseInt(replyId),
-        userId: req.user.id,
+        userId: req.user!.id,
         reactionType
       })
       .returning();
@@ -224,7 +224,17 @@ router.get("/groups", async (req, res) => {
   const { type, isPrivate } = req.query;
   
   try {
-    let query = db.select({
+    // Build filter conditions before groupBy, since SQL applies WHERE before
+    // GROUP BY and Drizzle's builder must have .where() called in that order too.
+    const conditions = [];
+    if (type) {
+      conditions.push(eq(supportGroups.type, type as string));
+    }
+    if (isPrivate !== undefined) {
+      conditions.push(eq(supportGroups.isPrivate, isPrivate === 'true'));
+    }
+
+    const query = db.select({
       group: supportGroups,
       creator: {
         id: users.id,
@@ -235,17 +245,9 @@ router.get("/groups", async (req, res) => {
     .from(supportGroups)
     .leftJoin(users, eq(supportGroups.creatorId, users.id))
     .leftJoin(supportGroupMembers, eq(supportGroups.id, supportGroupMembers.groupId))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .groupBy(supportGroups.id, users.id);
-    
-    // Apply filters if provided
-    if (type) {
-      query = query.where(eq(supportGroups.type, type as string));
-    }
-    
-    if (isPrivate !== undefined) {
-      query = query.where(eq(supportGroups.isPrivate, isPrivate === 'true'));
-    }
-    
+
     const groups = await query.orderBy(desc(supportGroups.createdAt));
     res.json(groups);
   } catch (err) {
@@ -323,7 +325,7 @@ router.post("/groups", ensureAuthenticated, async (req, res) => {
     // Add creator ID from session
     const groupData = {
       ...validatedData,
-      creatorId: req.user.id
+      creatorId: req.user!.id
     };
     
     // Create group
@@ -335,7 +337,7 @@ router.post("/groups", ensureAuthenticated, async (req, res) => {
     await db.insert(supportGroupMembers)
       .values({
         groupId: newGroup.id,
-        userId: req.user.id,
+        userId: req.user!.id,
         role: "admin",
         status: "active"
       });
@@ -358,7 +360,7 @@ router.post("/groups/:groupId/join", ensureAuthenticated, async (req, res) => {
       .where(
         and(
           eq(supportGroupMembers.groupId, parseInt(groupId)),
-          eq(supportGroupMembers.userId, req.user.id)
+          eq(supportGroupMembers.userId, req.user!.id)
         )
       );
     
@@ -382,7 +384,7 @@ router.post("/groups/:groupId/join", ensureAuthenticated, async (req, res) => {
     const [membership] = await db.insert(supportGroupMembers)
       .values({
         groupId: parseInt(groupId),
-        userId: req.user.id,
+        userId: req.user!.id,
         role: "member",
         status
       })
@@ -405,25 +407,25 @@ router.get("/messages/conversations", ensureAuthenticated, async (req, res) => {
       WITH latest_messages AS (
         SELECT DISTINCT ON (
           CASE
-            WHEN sender_id = ${req.user.id} THEN recipient_id
+            WHEN sender_id = ${req.user!.id} THEN recipient_id
             ELSE sender_id
           END
         )
         dm.*,
         CASE
-          WHEN sender_id = ${req.user.id} THEN recipient_id
+          WHEN sender_id = ${req.user!.id} THEN recipient_id
           ELSE sender_id
         END AS other_user_id,
         ROW_NUMBER() OVER (
           PARTITION BY 
             CASE
-              WHEN sender_id = ${req.user.id} THEN recipient_id
+              WHEN sender_id = ${req.user!.id} THEN recipient_id
               ELSE sender_id
             END
           ORDER BY created_at DESC
         ) AS rn
         FROM direct_messages dm
-        WHERE sender_id = ${req.user.id} OR recipient_id = ${req.user.id}
+        WHERE sender_id = ${req.user!.id} OR recipient_id = ${req.user!.id}
         ORDER BY other_user_id, created_at DESC
       )
       SELECT 
@@ -453,9 +455,9 @@ router.get("/messages/:userId", ensureAuthenticated, async (req, res) => {
       .from(directMessages)
       .where(
         sql`
-          (sender_id = ${req.user.id} AND recipient_id = ${parseInt(userId)})
+          (sender_id = ${req.user!.id} AND recipient_id = ${parseInt(userId)})
           OR
-          (sender_id = ${parseInt(userId)} AND recipient_id = ${req.user.id})
+          (sender_id = ${parseInt(userId)} AND recipient_id = ${req.user!.id})
         `
       )
       .orderBy(asc(directMessages.createdAt));
@@ -465,7 +467,7 @@ router.get("/messages/:userId", ensureAuthenticated, async (req, res) => {
       .set({ isRead: true, readAt: new Date() })
       .where(
         and(
-          eq(directMessages.recipientId, req.user.id),
+          eq(directMessages.recipientId, req.user!.id),
           eq(directMessages.senderId, parseInt(userId)),
           eq(directMessages.isRead, false)
         )
@@ -486,7 +488,7 @@ router.post("/messages", ensureAuthenticated, async (req, res) => {
     // Add sender ID from session
     const messageData = {
       ...validatedData,
-      senderId: req.user.id
+      senderId: req.user!.id
     };
     
     // Create message

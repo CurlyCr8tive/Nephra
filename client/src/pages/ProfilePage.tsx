@@ -450,7 +450,7 @@ export default function ProfilePage() {
       }
       
       if (docData && docData.length > 0) {
-        const processedDocs = await Promise.all(docData.map(async (doc) => {
+        const processedDocs = await Promise.all(docData.map(async (doc: any) => {
           try {
             // Get signed URL for each document
             const { data: urlData } = await supabaseClient

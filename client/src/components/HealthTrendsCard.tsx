@@ -508,32 +508,36 @@ export function HealthTrendsCard() {
                 </p>
               )}
               
+              {weeklyMetrics[0].hydration == null ? (
+                <p className="text-xs text-neutral-700 mt-1">No hydration reading yet for your latest log.</p>
+              ) : (<>
               <div className="flex items-center mt-1">
                 <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                  weeklyMetrics[0].hydration >= 2 ? 'bg-green-500' : 
-                  weeklyMetrics[0].hydration >= 1.5 ? 'bg-blue-500' : 
+                  (weeklyMetrics[0].hydration ?? 0) >= 2 ? 'bg-green-500' :
+                  (weeklyMetrics[0].hydration ?? 0) >= 1.5 ? 'bg-blue-500' :
                   'bg-amber-500'
                 }`}></span>
                 <p className="text-xs font-medium text-neutral-700">
-                  {weeklyMetrics[0].hydration >= 2.5 ? 'Excellent hydration helps protect kidney function' :
-                   weeklyMetrics[0].hydration >= 1.5 ? 'Moderate hydration - aim for 2-3L daily' :
+                  {(weeklyMetrics[0].hydration ?? 0) >= 2.5 ? 'Excellent hydration helps protect kidney function' :
+                   (weeklyMetrics[0].hydration ?? 0) >= 1.5 ? 'Moderate hydration - aim for 2-3L daily' :
                    'Low hydration may impact kidney function over time'}
                 </p>
               </div>
-              
+
               {/* AI-powered personalized recommendation */}
               <div className="mt-3 bg-white p-2 rounded border border-blue-100 flex items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-500 mt-0.5 mr-1.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 <p className="text-xs">
-                  {weeklyMetrics[0].hydration < 1.5 ? 
+                  {(weeklyMetrics[0].hydration ?? 0) < 1.5 ?
                     "Try setting water intake reminders throughout the day. Aim for at least 2L daily for kidney health." :
-                    weeklyMetrics[0].hydration < 2 ?
+                    (weeklyMetrics[0].hydration ?? 0) < 2 ?
                     "You're on track with hydration. Try adding another glass of water in the morning and evening." :
                     "Excellent hydration habits! Keep up the good work to maintain kidney health."}
                 </p>
               </div>
+              </>)}
             </div>
           )}
           
@@ -547,14 +551,17 @@ export function HealthTrendsCard() {
                 <h4 className="font-semibold text-primary">Blood Pressure Insight</h4>
               </div>
               
+              {weeklyMetrics[0].systolicBP == null || weeklyMetrics[0].diastolicBP == null ? (
+                <p className="font-medium mt-1 text-neutral-700">No blood pressure reading yet for your latest log.</p>
+              ) : (<>
               <p className={`font-medium mt-1 ${
-                weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 'text-red-600' : 
-                weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ? 'text-amber-600' : 
+                (weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ? 'text-red-600' :
+                (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ? 'text-amber-600' :
                 'text-green-600'
               }`}>
-                {weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 
+                {(weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ?
                   "Your blood pressure is elevated. This can impact kidney health over time." :
-                  weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ?
+                  (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ?
                   "Your blood pressure is slightly elevated. Monitor closely." :
                   "Your blood pressure is within a healthy range. Great work!"}
               </p>
@@ -573,32 +580,33 @@ export function HealthTrendsCard() {
               
               <div className="flex items-center mt-1">
                 <span className={`inline-block w-2 h-2 rounded-full mr-2 ${
-                  weeklyMetrics[0].systolicBP < 130 && weeklyMetrics[0].diastolicBP < 80 ? 'bg-green-500' : 
-                  weeklyMetrics[0].systolicBP < 140 && weeklyMetrics[0].diastolicBP < 90 ? 'bg-amber-500' : 
+                  (weeklyMetrics[0].systolicBP ?? 0) < 130 && (weeklyMetrics[0].diastolicBP ?? 0) < 80 ? 'bg-green-500' :
+                  (weeklyMetrics[0].systolicBP ?? 0) < 140 && (weeklyMetrics[0].diastolicBP ?? 0) < 90 ? 'bg-amber-500' :
                   'bg-red-500'
                 }`}></span>
                 <p className="text-xs font-medium text-neutral-700">
-                  {weeklyMetrics[0].systolicBP < 130 && weeklyMetrics[0].diastolicBP < 80 ? 
+                  {(weeklyMetrics[0].systolicBP ?? 0) < 130 && (weeklyMetrics[0].diastolicBP ?? 0) < 80 ?
                     'Healthy blood pressure is protective for kidneys' :
-                   weeklyMetrics[0].systolicBP < 140 && weeklyMetrics[0].diastolicBP < 90 ? 
+                   (weeklyMetrics[0].systolicBP ?? 0) < 140 && (weeklyMetrics[0].diastolicBP ?? 0) < 90 ?
                     'Borderline blood pressure - monitor closely' :
                     'Elevated blood pressure increases kidney disease risk'}
                 </p>
               </div>
-              
+
               {/* AI-powered personalized recommendation */}
               <div className="mt-3 bg-white p-2 rounded border border-blue-100 flex items-start">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-amber-500 mt-0.5 mr-1.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 <p className="text-xs">
-                  {weeklyMetrics[0].systolicBP >= 140 || weeklyMetrics[0].diastolicBP >= 90 ? 
+                  {(weeklyMetrics[0].systolicBP ?? 0) >= 140 || (weeklyMetrics[0].diastolicBP ?? 0) >= 90 ?
                     "Discuss your blood pressure readings with your healthcare provider. Regular monitoring is essential." :
-                    weeklyMetrics[0].systolicBP >= 130 || weeklyMetrics[0].diastolicBP >= 85 ?
+                    (weeklyMetrics[0].systolicBP ?? 0) >= 130 || (weeklyMetrics[0].diastolicBP ?? 0) >= 85 ?
                     "Consider lifestyle changes like reduced sodium intake and regular exercise to help manage blood pressure." :
                     "Maintain your healthy diet and exercise routine to keep your blood pressure in this optimal range."}
                 </p>
               </div>
+              </>)}
             </div>
           )}
           

@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import roadmapData from "@/data/transplantRoadmap.json";
+import type { TransplantStep, UserTransplantProgress } from "@shared/schema";
 
 export default function TransplantRoadmap() {
   // Safely access user context with fallback for error cases
@@ -31,7 +32,7 @@ export default function TransplantRoadmap() {
       userId = userContext.user.id;
       user = {
         id: userContext.user.id,
-        username: userContext.user.username,
+        username: userContext.user.username || userContext.user.email || "", // Replit Auth users have no username
         firstName: userContext.user.firstName || "User" // Handle potential null value
       };
     }
@@ -46,11 +47,11 @@ export default function TransplantRoadmap() {
   const [activeTab, setActiveTab] = useState("roadmap");
 
   // Fetch transplant steps with improved error handling
-  const { 
-    data: steps, 
+  const {
+    data: steps,
     isLoading: isLoadingSteps,
     error: stepsError
-  } = useQuery({
+  } = useQuery<TransplantStep[]>({
     queryKey: ["/api/transplant-steps"],
     queryFn: async () => {
       try {
@@ -94,11 +95,11 @@ export default function TransplantRoadmap() {
   }, [steps, stepsError, toast]);
 
   // Fetch user's progress with improved error handling
-  const { 
-    data: progress, 
+  const {
+    data: progress,
     isLoading: isLoadingProgress,
     error: progressError
-  } = useQuery({
+  } = useQuery<UserTransplantProgress[]>({
     queryKey: [`/api/transplant-progress/${user?.id}`],
     queryFn: async () => {
       try {

@@ -68,8 +68,8 @@ export function KSLSTrendsAnalyzer() {
     const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
     
     return weeklyMetrics
-      .filter(m => m.kslsScore !== null && new Date(m.date) >= startDate)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      .filter(m => m.kslsScore !== null && new Date(m.date ?? 0) >= startDate)
+      .sort((a, b) => new Date(a.date ?? 0).getTime() - new Date(b.date ?? 0).getTime());
   };
 
   const filteredMetrics = getFilteredMetrics();
@@ -100,7 +100,7 @@ export function KSLSTrendsAnalyzer() {
   // Prepare chart data
   const chartData = {
     labels: filteredMetrics.map(m => {
-      const date = new Date(m.date);
+      const date = new Date(m.date ?? 0);
       return `${date.getMonth() + 1}/${date.getDate()}`;
     }),
     datasets: [

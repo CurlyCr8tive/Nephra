@@ -590,7 +590,8 @@ function generatePersonalizedContext(
   
   // CKD stage context (KDIGO, KDOQI)
   if (demographics.ckd_stage) {
-    if (demographics.ckd_stage >= 3) {
+    const ckdStageNumber = Number(demographics.ckd_stage);
+    if (ckdStageNumber >= 3) {
       if (result.band === "elevated" || result.band === "high") {
         messages.push(
           "With Stage 3+ CKD, daily factors like blood pressure, fluid intake, and stress have an even bigger impact on how you feel. " +
@@ -599,7 +600,7 @@ function generatePersonalizedContext(
         );
       }
     }
-    if (demographics.ckd_stage >= 4) {
+    if (ckdStageNumber >= 4) {
       messages.push(
         "With advanced CKD, you may be more sensitive to fluid imbalances and BP changes. Work closely with your nephrologist " +
         "to fine-tune your daily targets. Your KSLS can help you spot patterns between daily habits and how you feel."

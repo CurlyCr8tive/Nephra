@@ -2,8 +2,8 @@ import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { DatabaseStorage } from "./database-storage";
 import { runMigrations } from "./migrate";
+import { storage } from "./storage";
 
 const app = express();
 app.use(express.json());
@@ -47,14 +47,8 @@ app.use((req, res, next) => {
     console.error("⚠️  Migration error (server will still start):", err);
   }
 
-  // Initialize database with transplant steps
-  try {
-    const dbStorage = new DatabaseStorage();
-    await dbStorage.initializeTransplantSteps();
-    log("Database initialized with transplant steps", "database");
-  } catch (error) {
-    console.error("Failed to initialize database:", error);
-  }
+  // Seed transplant steps now that migrations have run.
+  await storage.initializeDatabase();
 
   const server = await registerRoutes(app);
 
