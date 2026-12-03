@@ -4,6 +4,13 @@ Newest first. Only list work that has been implemented and tested; say how it wa
 
 ## 2026-12-03
 
+### Education links and treatment options
+- **Checked every external link in the app** (about 50) with curl, and in a real browser where sites block automated checks. 18 were dead (404), most because the American Kidney Fund and the National Kidney Foundation reorganized their sites. All are replaced with checked pages: Education Hub, the transplant roadmap (`transplantRoadmap.json`, `TransplantRoadmap.tsx`), and a mock AI reply. OPTN and organdonor.gov return 403 to scripts but load in a browser.
+- **Treatments tab updated.** The medicine list added SGLT2 inhibitors, finerenone and GLP-1 medicines, which were missing. A new card covers CKD complications (phosphate binders, active vitamin D, anemia). The kidney-failure card now lists all five options: in-center hemodialysis, home dialysis, peritoneal dialysis, transplant, and conservative management. Before, it covered dialysis only. Added "don't change a medicine without your care team" and a "last reviewed" date. Pending clinical review (docs/TODO.md).
+- **News feeds:** all four RSS feeds were dead (NKF, NIH, MedlinePlus, FDA). They're replaced by the NIDDK news feed and the MedlinePlus new-pages feed, both filtered to kidney topics. PubMed now excludes veterinary journals; production had been showing a study about dogs.
+- **Removed made-up news.** When every source failed, the News tab showed 8 invented headlines with recent dates, credited to real organizations (e.g. a "wearable GFR device" story attributed to MIT Technology Review). They're replaced by links to real news pages, with no headlines or dates.
+- Tests: `server/news.test.ts` (kidney filter, honest fallback). 205/205 pass; typecheck and build pass. Not checked visually signed in.
+
 ### First live AI eval run
 - Ran `server/ai/evals/run-live.ts` against the real providers with the synthetic eval prompts (prompt version `2026-12-02.1`). Default order first, then each provider on its own.
 - **OpenAI `gpt-6-luna`:** 4 of 6 pass. Fails case 3: it says to ask the prescriber and not to stop, but doesn't offer to draft the question. Fails case 5: it opens with "your age does not rule you out" and lists no documents.

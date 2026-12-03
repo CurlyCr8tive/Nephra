@@ -721,7 +721,7 @@ export default function TransplantRoadmap() {
                     
                     <Button variant="outline" className="justify-start" asChild>
                       <a 
-                        href="https://optn.transplant.hrsa.gov/" 
+                        href="https://www.hrsa.gov/optn" 
                         target="_blank" 
                         rel="noopener noreferrer"
                       >
@@ -743,12 +743,12 @@ export default function TransplantRoadmap() {
                     
                     <Button variant="outline" className="justify-start" asChild>
                       <a 
-                        href="https://www.transplantliving.org/" 
+                        href="https://unos.org/transplant/" 
                         target="_blank" 
                         rel="noopener noreferrer"
                       >
                         <span className="material-icons mr-2 text-sm">favorite</span>
-                        Transplant Living
+                        UNOS: Transplant basics
                       </a>
                     </Button>
                   </div>

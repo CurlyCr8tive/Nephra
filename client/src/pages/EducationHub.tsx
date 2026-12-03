@@ -96,61 +96,95 @@ const EducationHub = () => {
     treatments: [
       {
         id: 1,
-        title: "Understanding Medication Options",
-        description: "Common medications for kidney disease management",
+        title: "Medicines That Protect Your Kidneys",
+        description: "Medicines that can slow CKD. Some newer ones also lower heart risk.",
         items: [
           {
             name: "ACE inhibitors & ARBs",
-            purpose: "Help lower blood pressure and reduce protein in urine",
-            link: "https://www.kidneyfund.org/all-about-kidneys/chronic-kidney-disease-ckd/treatment-ckd/managing-blood-pressure",
+            purpose: "Lower blood pressure and protein in the urine, which helps slow kidney damage",
+            link: "https://www.kidneyfund.org/treatments/medicines-kidney-disease/angiotensin-converting-enzyme-ace-inhibitors-angiotensin-receptor-blockers-arbs",
+          },
+          {
+            name: "SGLT2 inhibitors",
+            purpose: "First made for diabetes, now also used to slow CKD and protect the heart, including in some people without diabetes",
+            link: "https://www.kidneyfund.org/treatments/medicines-kidney-disease/sglt2-inhibitors",
+          },
+          {
+            name: "Finerenone (an nsMRA)",
+            purpose: "For CKD with type 2 diabetes: lowers the risk of kidney failure and heart problems",
+            link: "https://www.kidneyfund.org/treatments/medicines-kidney-disease/non-steroidal-mineralocorticoid-receptor-antagonist-nsmra",
+          },
+          {
+            name: "GLP-1 receptor agonists",
+            purpose: "Diabetes and weight medicines; semaglutide is FDA-approved to lower kidney and heart risk in people with type 2 diabetes and CKD",
+            link: "https://www.kidneyfund.org/treatments/medicines-kidney-disease/glp-1-ras",
           },
           {
             name: "Diuretics",
-            purpose: "Help reduce fluid retention and swelling",
-            link: "https://www.kidneyfund.org/all-about-kidneys/chronic-kidney-disease-ckd/treatment-ckd",
-          },
-          {
-            name: "Phosphate binders",
-            purpose: "Help reduce phosphate levels in your blood",
-            link: "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/eating-nutrition",
-          },
-          {
-            name: "Vitamin D supplements",
-            purpose: "Help maintain calcium levels and bone health",
-            link: "https://www.kidneyfund.org/all-about-kidneys/chronic-kidney-disease-ckd/living-ckd",
-          },
-          {
-            name: "Erythropoietin supplements",
-            purpose: "Help with anemia by stimulating red blood cell production",
-            link: "https://www.niddk.nih.gov/health-information/kidney-disease/anemia",
+            purpose: "Help reduce fluid buildup and swelling",
+            link: "https://www.kidneyfund.org/treatments/medicines-kidney-disease/diuretics",
           },
         ],
-        resourceLink: "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/treatment",
-        resourceText: "View complete medication guide",
+        resourceLink: "https://www.kidneyfund.org/treatments/medicines-manage-kidney-disease",
+        resourceText: "All medicines for kidney disease",
       },
       {
         id: 2,
-        title: "Dialysis Options",
-        description: "Different types of dialysis treatments",
+        title: "Treating CKD Complications",
+        description: "Medicines for problems that often come with CKD",
         items: [
           {
-            name: "Hemodialysis",
-            purpose: "Blood cleaning through a machine, typically 3-4 times weekly",
+            name: "Phosphate binders",
+            purpose: "Taken with meals to lower phosphorus in your blood",
+            link: "https://www.kidneyfund.org/living-kidney-disease/health-problems-caused-kidney-disease/high-phosphorus-hyperphosphatemia",
+          },
+          {
+            name: "Active vitamin D and related medicines",
+            purpose: "Help control parathyroid hormone and protect your bones",
+            link: "https://www.kidneyfund.org/living-kidney-disease/health-problems-caused-kidney-disease/secondary-hyperparathyroidism-symptoms-causes-treatment",
+          },
+          {
+            name: "Anemia treatments",
+            purpose: "Iron, and medicines that help your body make red blood cells (ESAs)",
+            link: "https://www.kidneyfund.org/living-kidney-disease/health-problems-caused-kidney-disease/anemia-symptoms-causes-and-treatments",
+          },
+        ],
+        resourceLink: "https://www.niddk.nih.gov/health-information/kidney-disease/chronic-kidney-disease-ckd/managing",
+        resourceText: "Managing CKD (NIDDK)",
+      },
+      {
+        id: 3,
+        title: "Treatment Options for Kidney Failure",
+        description: "Every option below is a valid choice. Your care team can help you weigh them.",
+        items: [
+          {
+            name: "In-center hemodialysis",
+            purpose: "A machine cleans your blood at a dialysis center, usually 3 times a week",
             link: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/hemodialysis",
           },
           {
-            name: "Peritoneal Dialysis",
-            purpose: "Uses the lining of your abdomen to filter blood, can be done at home",
+            name: "Home dialysis (peritoneal or home hemodialysis)",
+            purpose: "Dialysis done at home after training, which often means a more flexible schedule",
+            link: "https://www.kidney.org/treatment-support/dialysis/home-dialysis",
+          },
+          {
+            name: "Peritoneal dialysis",
+            purpose: "Uses the lining of your belly to filter your blood, usually at home or overnight",
             link: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/peritoneal-dialysis",
           },
           {
-            name: "Home Hemodialysis",
-            purpose: "Hemodialysis performed at home with special training",
-            link: "https://www.kidneyfund.org/all-about-kidneys/kidney-failure/treatment-kidney-failure/dialysis/home-hemodialysis",
+            name: "Kidney transplant",
+            purpose: "A kidney from a living or deceased donor. Getting on the waitlist early, or finding a living donor, can shorten the wait",
+            link: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/kidney-transplant",
+          },
+          {
+            name: "Conservative kidney management",
+            purpose: "Care focused on symptoms and quality of life, without dialysis or transplant",
+            link: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/conservative-management",
           },
         ],
-        resourceLink: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure",
-        resourceText: "Compare dialysis options",
+        resourceLink: "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/choosing-treatment",
+        resourceText: "Choosing a treatment (NIDDK)",
       },
     ],
     advocacy: [
@@ -167,8 +201,8 @@ const EducationHub = () => {
           "Ask for clarification if you don't understand something",
           "Discuss any concerns about treatment side effects",
         ],
-        resourceLink: "https://www.kidneyfund.org/all-about-kidneys/chronic-kidney-disease-ckd/living-ckd/talking-your-doctor",
-        resourceText: "Doctor visit preparation guide",
+        resourceLink: "https://www.kidneyfund.org/treatments/your-kidney-care-team",
+        resourceText: "Working with your kidney care team",
       },
       {
         id: 2,
@@ -182,7 +216,7 @@ const EducationHub = () => {
           "Learn about Medicare coverage for kidney disease",
           "Track all medical expenses for tax purposes",
         ],
-        resourceLink: "https://www.kidneyfund.org/kidney-disease/kidney-problems/kidney-disease/financial-help",
+        resourceLink: "https://www.kidneyfund.org/get-assistance",
         resourceText: "Financial assistance resources",
       },
     ],
@@ -256,7 +290,9 @@ const EducationHub = () => {
           <h2 className="text-xl font-semibold">Treatment Options</h2>
           <p className="text-sm text-neutral-600 mb-4">
             Understanding your treatment options helps you make informed decisions with your healthcare team.
+            This is general information. Don't start, stop, or change a medicine without talking to your care team.
           </p>
+          <p className="text-xs text-neutral-500 mb-4">Last reviewed December 2026.</p>
           
           {educationContent.treatments.map((treatment) => (
             <Card key={treatment.id}>

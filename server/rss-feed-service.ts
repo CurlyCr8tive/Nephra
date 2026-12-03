@@ -16,30 +16,27 @@ interface RSSFeed {
   name: string;
   url: string;
   defaultCategory: RSSArticle['category'];
+  /** Keep only items about kidneys (for feeds that cover other topics too). */
+  kidneyOnly?: boolean;
 }
 
+// Checked 2026-12-03. The old NKF, NIH, MedlinePlus and FDA device feeds return 403/404.
 const RSS_FEEDS: RSSFeed[] = [
   {
-    name: 'National Kidney Foundation',
-    url: 'https://www.kidney.org/rss.xml',
-    defaultCategory: 'general'
+    name: 'NIDDK News',
+    url: 'https://www.niddk.nih.gov/rss/news',
+    defaultCategory: 'research',
+    kidneyOnly: true,
   },
   {
-    name: 'NIH Health News',
-    url: 'https://www.nih.gov/news-events/news-releases/feed',
-    defaultCategory: 'research'
+    name: 'MedlinePlus',
+    url: 'https://medlineplus.gov/groupfeeds/new.xml',
+    defaultCategory: 'general',
+    kidneyOnly: true,
   },
-  {
-    name: 'MedlinePlus Health',
-    url: 'https://medlineplus.gov/feeds/new_rss.xml',
-    defaultCategory: 'general'
-  },
-  {
-    name: 'FDA Medical Devices',
-    url: 'https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/medical-devices/rss.xml',
-    defaultCategory: 'treatment'
-  }
 ];
+
+export const KIDNEY_TERMS = /kidney|renal|dialysis|nephr|transplant|\bckd\b|\besrd\b/i;
 
 /**
  * Parse RSS/XML feed content to extract articles
@@ -177,7 +174,8 @@ async function fetchSingleFeed(feed: RSSFeed): Promise<RSSArticle[]> {
     }
     
     const xmlContent = await response.text();
-    return parseRSSContent(xmlContent, feed.name, feed.defaultCategory);
+    const articles = parseRSSContent(xmlContent, feed.name, feed.defaultCategory);
+    return feed.kidneyOnly ? articles.filter((a) => KIDNEY_TERMS.test(`${a.title} ${a.summary}`)) : articles;
     
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {

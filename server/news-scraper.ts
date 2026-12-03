@@ -208,108 +208,26 @@ export function getNewsCacheStatus(): {
 }
 
 /**
- * Curated fallback news for when all API sources fail
+ * Fallback for when every live source fails: real news pages from trusted
+ * organizations. These are not articles, so they carry no invented headlines,
+ * claims, or dates. Links checked 2026-12-03.
  */
 function getCuratedFallbackNews(): NewsArticle[] {
-  const today = new Date();
-  const formatDate = (daysAgo: number) => {
-    const date = new Date(today);
-    date.setDate(date.getDate() - daysAgo);
-    return date.toLocaleDateString('en-US', { 
-      month: 'long', 
-      day: 'numeric', 
-      year: 'numeric' 
-    });
-  };
-  
+  const page = (
+    id: string,
+    title: string,
+    summary: string,
+    source: string,
+    link: string,
+    category: NewsArticle['category'],
+  ): NewsArticle => ({ id, title, date: 'Updated regularly', summary, source, link, category, relevanceScore: 70, sourceType: 'curated' });
+
   return [
-    {
-      id: 'curated_001',
-      title: 'Advances in Kidney Transplant Matching Improve Outcomes',
-      date: formatDate(1),
-      summary: 'New algorithms for matching kidney donors with recipients are showing improved long-term transplant success rates, according to recent studies from major transplant centers.',
-      source: 'National Kidney Foundation',
-      link: 'https://www.kidney.org/news',
-      category: 'treatment',
-      relevanceScore: 90,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_002',
-      title: 'FDA Reviews New Class of Kidney Disease Medications',
-      date: formatDate(2),
-      summary: 'The FDA is evaluating several new medications designed to slow the progression of chronic kidney disease, with decisions expected in the coming months.',
-      source: 'FDA Medical News',
-      link: 'https://www.fda.gov/drugs',
-      category: 'treatment',
-      relevanceScore: 88,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_003',
-      title: 'Study Links Mediterranean Diet to Better Kidney Function',
-      date: formatDate(3),
-      summary: 'A comprehensive study of over 10,000 participants shows that adherence to a Mediterranean diet is associated with slower decline in kidney function over time.',
-      source: 'Journal of Nephrology',
-      link: 'https://www.kidney.org/professionals/journals',
-      category: 'prevention',
-      relevanceScore: 85,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_004',
-      title: 'Medicare Expands Home Dialysis Coverage Options',
-      date: formatDate(4),
-      summary: 'New Medicare policies aim to increase access to home dialysis by covering additional equipment and training, giving patients more flexibility in their treatment.',
-      source: 'CMS Healthcare',
-      link: 'https://www.cms.gov/newsroom',
-      category: 'policy',
-      relevanceScore: 82,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_005',
-      title: 'Researchers Develop Non-Invasive GFR Monitoring Device',
-      date: formatDate(5),
-      summary: 'Scientists have created a wearable device that can estimate kidney function without blood draws, potentially revolutionizing how patients monitor their kidney health.',
-      source: 'MIT Technology Review',
-      link: 'https://www.technologyreview.com',
-      category: 'research',
-      relevanceScore: 86,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_006',
-      title: 'Living Donor Kidney Transplants Continue to Rise',
-      date: formatDate(6),
-      summary: 'The number of living donor kidney transplants continues to increase, thanks to improved donor education and new paired kidney exchange programs.',
-      source: 'UNOS',
-      link: 'https://unos.org/news',
-      category: 'treatment',
-      relevanceScore: 80,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_007',
-      title: 'New Guidelines for Managing Diabetes and Kidney Disease',
-      date: formatDate(7),
-      summary: 'Updated clinical guidelines provide new recommendations for managing patients with both diabetes and chronic kidney disease, emphasizing early intervention.',
-      source: 'American Diabetes Association',
-      link: 'https://diabetes.org/newsroom',
-      category: 'treatment',
-      relevanceScore: 78,
-      sourceType: 'curated'
-    },
-    {
-      id: 'curated_008',
-      title: 'Kidney Disease Awareness Month Highlights Screening Importance',
-      date: formatDate(8),
-      summary: 'Health organizations emphasize the importance of regular kidney function screening, especially for those with diabetes, hypertension, or family history of kidney disease.',
-      source: 'National Kidney Foundation',
-      link: 'https://www.kidney.org/news',
-      category: 'general',
-      relevanceScore: 75,
-      sourceType: 'curated'
-    }
+    page('curated_niddk', 'Kidney research news from NIDDK', "News releases from the NIH institute that funds most U.S. kidney research.", 'NIDDK', 'https://www.niddk.nih.gov/news', 'research'),
+    page('curated_nkf', 'National Kidney Foundation news', 'News and patient stories from the National Kidney Foundation.', 'National Kidney Foundation', 'https://www.kidney.org/news', 'general'),
+    page('curated_akf', 'American Kidney Fund newsroom', 'News, policy updates, and patient resources from the American Kidney Fund.', 'American Kidney Fund', 'https://www.kidneyfund.org/about-us/newsroom', 'policy'),
+    page('curated_unos', 'Transplant news from UNOS', 'Updates on the U.S. organ transplant system.', 'UNOS', 'https://unos.org/news/', 'treatment'),
+    page('curated_cms', 'Medicare news from CMS', 'Announcements about Medicare, including coverage for dialysis and transplant.', 'CMS', 'https://www.cms.gov/about-cms/contact/newsroom', 'policy'),
+    page('curated_trials', 'Kidney clinical trials', 'How clinical trials work and how to find one you might join.', 'American Kidney Fund', 'https://www.kidneyfund.org/treatments/clinical-trials-for-kidney-disease', 'research'),
   ];
 }

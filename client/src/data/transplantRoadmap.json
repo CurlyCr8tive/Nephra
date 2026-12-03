@@ -2,13 +2,13 @@
   "eligibility": {
     "title": "Am I Eligible for a Transplant?",
     "content": "Answer questions about your age, kidney disease stage, other conditions, and transplant history to see if you qualify.",
-    "source": "https://www.kidney.org/transplantation/livingdonors"
+    "source": "https://www.kidney.org/kidney-topics/getting-kidney-transplant"
   },
   "roadmap_steps": [
     {
       "step": "Get a referral to a transplant center",
       "details": "Ask your nephrologist or healthcare provider for a referral.",
-      "source": "https://www.transplantliving.org/"
+      "source": "https://unos.org/transplant/"
     },
     {
       "step": "Evaluation at a Transplant Center",
@@ -23,7 +23,7 @@
     {
       "step": "Consider Living Donation",
       "details": "A living donor may reduce your wait time. Donors can be family or friends.",
-      "source": "https://www.kidney.org/transplantation/livingdonors"
+      "source": "https://www.kidney.org/kidney-topics/getting-living-donor-kidney-transplant"
     }
   ],
   "waitlist_comparison": {
@@ -48,7 +48,7 @@
     {
       "title": "Transplant Surgery Process",
       "description": "Step-by-step explanation of the transplant surgery and recovery",
-      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-transplant",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/kidney-transplant",
       "source": "National Institute of Diabetes and Digestive and Kidney Diseases",
       "category": "surgery",
       "icon": "medical_services"
@@ -64,7 +64,7 @@
     {
       "title": "Post-Transplant Medications",
       "description": "Guide to immunosuppressant medications and their side effects",
-      "url": "https://www.myast.org/patient-information/medications",
+      "url": "https://www.kidney.org/kidney-topics/life-kidney-transplant",
       "source": "American Society of Transplantation",
       "category": "medications",
       "icon": "medication"
@@ -72,7 +72,7 @@
     {
       "title": "Diet After Transplantation",
       "description": "Nutrition guidelines for kidney transplant recipients",
-      "url": "https://www.eatright.org/health/diseases-and-conditions/kidney-disease/kidney-transplants-and-diet",
+      "url": "https://www.kidney.org/kidney-topics/diet-after-kidney-transplant",
       "source": "Academy of Nutrition and Dietetics",
       "category": "lifestyle",
       "icon": "restaurant_menu"
@@ -80,7 +80,7 @@
     {
       "title": "Exercise Guidelines",
       "description": "Physical activity recommendations following a kidney transplant",
-      "url": "https://www.kidney.org/transplantation/transaction/TC/summer14/Exercise",
+      "url": "https://www.kidney.org/subject/exercise-and-physical-activity",
       "source": "National Kidney Foundation",
       "category": "lifestyle",
       "icon": "fitness_center"
@@ -96,7 +96,7 @@
     {
       "title": "Financial Assistance",
       "description": "Resources for managing transplant costs and finding financial help",
-      "url": "https://transplantliving.org/financing-a-transplant/",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/financial-help-treatment",
       "source": "Transplant Living",
       "category": "financial",
       "icon": "payments"
@@ -104,7 +104,7 @@
     {
       "title": "Mental Health Resources",
       "description": "Support for emotional and psychological aspects of transplantation",
-      "url": "https://www.kidney.org/patients/peers/peersupport",
+      "url": "https://www.kidney.org/subject/mental-health-and-wellness",
       "source": "National Kidney Foundation",
       "category": "support",
       "icon": "psychology"

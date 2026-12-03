@@ -53,7 +53,7 @@ export async function analyzeJournal(entry: string): Promise<JournalAnalysis> {
     stress: stressScore,
     fatigue: fatigueScore,
     response,
-    link: "https://www.kidney.org/atoz/content/coping-effectively-kidney-disease"
+    link: "https://www.kidney.org/subject/mental-health-and-wellness"
   };
 }
 

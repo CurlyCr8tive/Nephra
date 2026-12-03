@@ -30,7 +30,7 @@ const KIDNEY_SEARCH_TERMS = [
  */
 async function searchPubMed(query: string, maxResults: number = 10): Promise<string[]> {
   try {
-    const encodedQuery = encodeURIComponent(`${query} AND (kidney OR renal)`);
+    const encodedQuery = encodeURIComponent(`${query} AND (kidney OR renal) NOT veterinary[sb]`);
     const url = `${PUBMED_BASE_URL}/esearch.fcgi?db=pubmed&term=${encodedQuery}&retmax=${maxResults}&sort=date&retmode=json`;
     
     console.log(`🔬 Searching PubMed: ${query}`);

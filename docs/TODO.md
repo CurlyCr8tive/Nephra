@@ -32,10 +32,13 @@ _Added 2026-12-02. Rules are live but marked "pending clinical review" in code._
 - [ ] Apply their changes, bump `SAFETY_RULES_VERSION`, update `shared/safety-rules.test.ts`
 - [ ] Record reviewer role (not name, unless they agree) and date in AI_SAFETY.md, and remove "pending clinical review" only after sign-off
 - [ ] Also review the existing GFR "prediction" wording (`GFRPredictionCard`)
+- [ ] Also review the Education → Treatments text updated 2026-12-03 (SGLT2 inhibitors, finerenone, GLP-1 medicines, CKD complications, the five kidney-failure options) in `client/src/pages/EducationHub.tsx`
 
 ## Other open items
 
 - [ ] **Signed-in production tests** (never tried signed in): file upload on Medical Documents; open loops add/edit/close; six-section nav and energy modes on a phone.
 - [ ] **Dependabot alerts:** turn on in GitHub → Settings → Code security.
+- [ ] **Education "Save" buttons don't save.** They show "saved to your resources" but store nothing. Either build saving or remove the buttons.
+- [ ] **Re-check education links** every few months: `server/news.test.ts` covers the news logic, not the external pages. kidney.org and kidneyfund.org reorganized their sites in 2026.
 - [ ] Decide on the unmounted community router and the legacy admin/migration tools (Roadmap 0.6).
 - [ ] Consolidate the three journal APIs (Roadmap 0.5).
