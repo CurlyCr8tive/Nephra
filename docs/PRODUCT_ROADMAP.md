@@ -31,7 +31,7 @@ Route changes keep the old paths as redirects so bookmarks still work.
 | 0.1 | **Authorization on every health-data route** | Every route touching user data returns 401 signed out and 403 for another user's ID. Integration tests cover each router. _(Done 2026-12-02.)_ |
 | 0.2 | **Deterministic safety rules, server-side** | A reviewed rule set (BP, symptom keywords, crisis language) runs on the server for metrics, journal, and chat. Crisis language always shows 988 and 911. Works with AI providers off. Unit tests for every rule. ⚖️ _(Built 2026-12-02; clinical review pending.)_ |
 | 0.3 | **Single AI gateway** | One module wraps all providers, holds the versioned `NEPHRA_SYSTEM_PROMPT`, validates JSON with zod, logs prompt version and model (no PHI in logs), and has a fallback when a provider fails. Retired model IDs removed. _(Done 2026-12-02.)_ |
-| 0.4 | **AI evaluation harness** | The 7 synthetic eval cases in [AI_SAFETY.md](AI_SAFETY.md) run in CI against recorded responses; live runs are manual. _(Built 2026-12-02; recordings are hand-written baselines until the first live run.)_ |
+| 0.4 | **AI evaluation harness** | The 7 synthetic eval cases in [AI_SAFETY.md](AI_SAFETY.md) run in CI against recorded responses; live runs are manual. _(Built 2026-12-02; first live run 2026-12-03, recordings are real replies.)_ |
 | 0.5 | **Consolidate journal pipelines** | One journal API; the other two routes redirect or are removed. No data loss. |
 | 0.6 | **Remove or finish dead code** | Decide on the unmounted community router and the admin/migration tools. |
 

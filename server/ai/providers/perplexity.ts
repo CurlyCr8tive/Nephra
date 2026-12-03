@@ -22,7 +22,7 @@ export const perplexityProvider: ProviderAdapter = {
       }),
       signal,
     });
-    if (!response.ok) throw new Error(`Perplexity HTTP ${response.status}`);
+    if (!response.ok) throw Object.assign(new Error(`Perplexity HTTP ${response.status}`), { status: response.status });
     const data = (await response.json()) as any;
     return {
       text: String(data?.choices?.[0]?.message?.content ?? "").trim(),

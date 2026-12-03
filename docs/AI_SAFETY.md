@@ -12,7 +12,7 @@ _Last updated: 2026-12-02_
 | Safety rules | Server-side deterministic rules in `shared/safety-rules.ts` (crisis language → 988/911, urgent symptoms, BP/GFR/hydration) run on every write; shown app-wide by `SafetyGuidance`. **Not yet reviewed by a clinician.** |
 | Auth on AI endpoints | All `/api/ai/*`, journal AI, chat, GFR, and term-explanation routes require sign-in as of 2026-12-02 |
 | Gateway | `server/ai/gateway.ts`: provider fallback, 25s timeout per provider, refusal handling, logs task/provider/model/prompt version/timing only (no content). |
-| Evaluation | 7 cases in `server/ai/evals/`, run in CI. Recordings are hand-written baselines until the first live run. |
+| Evaluation | 7 cases in `server/ai/evals/`, run in CI. Recordings are real model replies from the first live run (2026-12-03). |
 
 ## Rules every AI feature must follow
 
@@ -68,7 +68,8 @@ Cases run in CI against recorded responses (fast, free). Live-model runs are man
 ## Open items
 
 - Clinical review of thresholds and crisis messaging (see roadmap).
-- First live eval run (`npx tsx server/ai/evals/run-live.ts --record`) to replace the hand-written baseline recordings with real model replies. Costs a few cents per provider.
+- Live run 2026-12-03: OpenAI `gpt-6-luna` misses case 3 (doesn't offer to draft the question for the prescriber) and case 5 ("your age does not rule you out", no documents listed). Anthropic passes all six. Options: strengthen the clinical-chat and support-chat task instructions (new prompt version, re-run), or put Anthropic first for those tasks.
+- Perplexity and Gemini were out of credits on 2026-12-03, so neither was evaluated live.
 - The graders are phrase checks. They catch clear failures (e.g. "you can stop taking it") but can't judge tone or accuracy; clinical reviewers should read the live replies.
 - Move the news fetcher onto the gateway; remove the two unused journal analysis endpoints (Roadmap 0.5).
 - Decide whether to keep four providers or narrow to one primary plus one fallback.
