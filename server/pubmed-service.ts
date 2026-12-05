@@ -30,7 +30,7 @@ const KIDNEY_SEARCH_TERMS = [
  */
 async function searchPubMed(query: string, maxResults: number = 10): Promise<string[]> {
   try {
-    const encodedQuery = encodeURIComponent(`${query} AND (kidney OR renal) NOT veterinary[sb]`);
+    const encodedQuery = encodeURIComponent(`(${query}) AND (kidney OR renal) NOT veterinary[sb]`);
     const url = `${PUBMED_BASE_URL}/esearch.fcgi?db=pubmed&term=${encodedQuery}&retmax=${maxResults}&sort=date&retmode=json`;
     
     console.log(`🔬 Searching PubMed: ${query}`);
@@ -157,6 +157,12 @@ async function fetchAbstract(pmid: string): Promise<string> {
   }
 }
 
+// Animal and veterinary studies aren't useful news for patients.
+const NON_HUMAN = /\b(dogs?|cats?|canine|feline|equine|horses?|cattle|mice|mouse|murine|rats?|zebrafish)\b/i;
+export function isHumanPatientResearch(a: Pick<PubMedArticle, "title" | "journal">): boolean {
+  return !/\bvet/i.test(a.journal ?? "") && !NON_HUMAN.test(a.title);
+}
+
 /**
  * Fetch latest kidney health research from PubMed
  */
@@ -166,7 +172,8 @@ export async function fetchPubMedArticles(limit: number = 10): Promise<PubMedArt
   try {
     // Search for recent kidney-related articles
     const searchQuery = 'chronic kidney disease OR kidney transplant OR dialysis';
-    const pmids = await searchPubMed(searchQuery, limit);
+    // Fetch extra: new articles aren't tagged as veterinary/animal yet, so some are dropped below.
+    const pmids = await searchPubMed(searchQuery, limit * 2);
     
     if (pmids.length === 0) {
       console.log('No PubMed articles found');
@@ -176,7 +183,7 @@ export async function fetchPubMedArticles(limit: number = 10): Promise<PubMedArt
     console.log(`Found ${pmids.length} PubMed articles`);
     
     // Fetch article details
-    const articles = await fetchArticleDetails(pmids);
+    const articles = (await fetchArticleDetails(pmids)).filter(isHumanPatientResearch).slice(0, limit);
     
     // Fetch abstracts for first 5 articles (to avoid rate limiting)
     for (let i = 0; i < Math.min(5, articles.length); i++) {
@@ -208,7 +215,7 @@ export async function searchPubMedTopic(topic: string, limit: number = 5): Promi
       return [];
     }
     
-    const articles = await fetchArticleDetails(pmids);
+    const articles = (await fetchArticleDetails(pmids)).filter(isHumanPatientResearch).slice(0, limit);
     
     // Fetch abstracts for these articles
     for (const article of articles) {

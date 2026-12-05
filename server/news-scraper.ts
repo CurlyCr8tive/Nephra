@@ -35,7 +35,7 @@ const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 function convertRSSArticles(articles: RSSArticle[]): NewsArticle[] {
   return articles.map((article, index) => ({
     ...article,
-    relevanceScore: 75 - index, // Decrease relevance by order
+    relevanceScore: 90 - index, // Patient-facing news from health agencies ranks first
     sourceType: 'rss' as const
   }));
 }
@@ -52,7 +52,7 @@ function convertPubMedArticles(articles: PubMedArticle[]): NewsArticle[] {
     source: article.journal || article.source,
     link: article.link,
     category: 'research' as const,
-    relevanceScore: 85 - index, // Research gets higher base score
+    relevanceScore: 75 - index, // Research papers rank below agency news
     sourceType: 'pubmed' as const
   }));
 }

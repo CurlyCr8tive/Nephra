@@ -42,3 +42,12 @@ describe("news fallback", () => {
     }
   });
 });
+
+describe("PubMed filter", () => {
+  it("drops animal and veterinary studies", async () => {
+    const { isHumanPatientResearch } = await vi.importActual<typeof import("./pubmed-service")>("./pubmed-service");
+    expect(isHumanPatientResearch({ title: "Survival in dogs with azotemia", journal: "J Vet Intern Med" })).toBe(false);
+    expect(isHumanPatientResearch({ title: "Kidney fibrosis in mice", journal: "Adv Sci" })).toBe(false);
+    expect(isHumanPatientResearch({ title: "Kidney outcomes in the All of Us cohort", journal: "Eur J Clin Invest" })).toBe(true);
+  });
+});
